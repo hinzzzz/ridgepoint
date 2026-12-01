@@ -1,104 +1,93 @@
-# Ridgepoint
+# SPK Asisten Lab
 
-Aplikasi web untuk merekomendasikan tempat (kedai, warung, dan sejenisnya) berdasarkan preferensimu, memakai **Fuzzy Tsukamoto**. Unggah data tempat dalam Excel, atur lokasi, waktu, harga, jarak, dan bobot, lalu baca peringkat lengkap dengan perhitungan yang bisa ditelusuri langkah demi langkah.
+**Sistem Pendukung Keputusan Seleksi Asisten Laboratorium Komputer** berbasis web. Aplikasi ini membandingkan kandidat menggunakan **SAW**, **WP**, **AHP**, **TOPSIS** (memakai skor konversi 1–5), serta **Fuzzy Sugeno** dan **Fuzzy Mamdani** (memakai nilai mentah), lengkap dengan langkah perhitungannya dan **peringkat konsensus**.
 
-Semua proses berjalan **di peramban**. Berkas Excel tidak diunggah ke server mana pun.
+Semua proses berjalan di peramban. Berkas tidak diunggah ke server.
 
 ## Fitur
 
-- **Unggah data .xlsx** dengan laporan baris bermasalah (nomor baris, kolom, alasan); baris buruk dilewati, sisanya tetap dipakai. Angka format Indonesia (`25.000`, `4,7`) maupun en-US (`25,000`, `4.7`) dibaca.
-- **Preferensi**: lokasi (GPS, klik peta, atau koordinat manual), hari dan jam kunjungan, jam pulang, rentang harga, jarak maksimum, empat bobot (total 100, minimum 10) dengan pratinjau jumlah tempat yang lolos.
-- **Hasil**: peringkat, peta, perbandingan tiga teratas, tabel semua hasil (cari dan urut), rincian perhitungan fuzzy per tempat, analisis (kontribusi kriteria, sebaran skor, sensitivitas bobot).
-- **Ekspor**: CSV, Excel (.xlsx), dan cetak/simpan PDF. Berkas ekspor memuat preferensi yang dipakai serta skor dan derajat tiap kriteria.
-- **Mode gelap**: mengikuti pengaturan sistem, dengan tombol manual (sistem, terang, gelap) yang tersimpan.
-- **Aksesibilitas**: navigasi keyboard, landmark, label ARIA, `prefers-reduced-motion`, dan kontras warna yang dihitung skrip (`npm run kontras`).
-- **Pemulihan data opsional**: data yang sudah diurai bisa disimpan di IndexedDB peramban agar refresh tidak meminta unggah ulang. Pemulihan hanya atas klik pengguna, dan ada tombol **Hapus data tersimpan**.
+- **Unggah berkas Excel data kandidat (.xlsx)**: mendukung dua format — workbook seperti `SPK_FINAL.xlsx` (membaca sheet `DATA KANDIDAT` Tabel 1 dan `Kuota Lolos`) maupun tabel datar pada sheet `Data` (atau sheet pertama).
+- **Validasi per baris**: melaporkan nomor baris, kolom, dan alasan bila ada nilai di luar rentang atau kode ganda; baris bermasalah dilewati dan kandidat valid tetap dipakai. Angka format Indonesia (`3,82`) maupun en-US (`3.82`) diterima.
+- **Konfigurasi kriteria terpusat** (`src/lib/kriteria.ts`): empat kriteria tetap beserta bobot dan tabel konversi ke skala 1–5.
+- **Data contoh & template resmi**: tersedia tombol **Unduh template** dan **Pakai data contoh** (5 kandidat acuan dengan kuota lolos = 1).
+- **Pemulihan data opsional**: hasil penguraian disimpan di IndexedDB peramban atas permintaan pengguna saat memulihkan, dengan tombol **Hapus data tersimpan**.
+- **Pengaturan lengkap**: kuota lolos, bobot 4 kriteria (total 100%, minimum 5% per kriteria) atau bobot prioritas dari matriks AHP, editor matriks Saaty dengan uji konsistensi `CR <= 0,10`, tabel konversi 1–5, dan grafik kecil kurva keanggotaan fuzzy.
+- **Hasil & Analisis**: tab Ringkasan, Perbandingan (tabel + grafik batang), Rincian Metode (SAW, WP, AHP, TOPSIS), Fuzzy (derajat keanggotaan, 16 aturan, Sugeno, grafik agregasi + centroid Mamdani), dan Analisis sensitivitas bobot (what-if).
+- **Ekspor lengkap**: CSV, Excel (`.xlsx` dengan 8 sheet: `Data`, `Bobot`, `SAW`, `WP`, `AHP`, `TOPSIS`, `Fuzzy`, `Rekap`), dan cetak / simpan PDF.
+- **Mode gelap & aksesibilitas**: mengikuti sistem dengan tombol manual (sistem, terang, gelap) dan audit kontras WCAG (`npm run kontras`).
 
 ## Menjalankan
 
-Butuh Node.js 22.
+Membutuhkan Node.js 22+.
 
 ```bash
 npm install
-npm run dev        # pengembangan, http://localhost:5173
-npm test           # tes (Vitest)
-npm run kontras    # hitung kontras WCAG token warna
-npm run build      # tsc --noEmit lalu build produksi ke dist/
-npm run preview    # coba hasil build
+npm run dev          # pengembangan, http://localhost:5173
+npm test             # tes unit (Vitest)
+npm run kontras      # audit kontras WCAG token warna
+npm run build        # tsc --noEmit dan build produksi ke dist/
+npm run preview      # pratinjau hasil build
 npm run buat:contoh  # buat ulang public/contoh-data.xlsx
 ```
 
-Coba cepat: di Beranda klik **Pakai data contoh** (40 tempat fiktif), lanjut ke Preferensi, **Cari Rekomendasi**.
+## Kriteria dan Bobot Tetap
 
-## Format Excel
+| Kode | Kriteria | Jenis | Bobot | Rentang Nilai Mentah |
+|:--|:--|:--|--:|--:|
+| `C1` | IPK | Benefit | 0,25 | 0 – 4 |
+| `C2` | Nilai Tes Teknis | Benefit | 0,35 | 0 – 100 |
+| `C3` | Nilai Microteaching | Benefit | 0,25 | 0 – 100 |
+| `C4` | Jumlah Beban SKS | Cost | 0,15 | bilangan bulat >= 0 |
 
-Lembar bernama `Data` dipakai bila ada, jika tidak lembar pertama. Satu baris = satu tempat. Nama kolom tidak peka huruf besar/kecil dan urutan kolom bebas. Template resmi: tombol **Unduh template** di Beranda.
+### Konversi ke Skor 1–5 (SAW, WP, AHP, TOPSIS)
 
-| Kolom | Isi |
-|:--|:--|
-| `nama_maps` | Nama tempat (wajib) |
-| `harga_min`, `harga_max` | Kisaran harga per orang, Rupiah |
-| `rating` | 0 sampai 5 |
-| `jumlah_ulasan` | Bilangan bulat |
-| `lat`, `lng` | Koordinat desimal |
-| `bisa_di_tempat` | `Ya` atau `Tidak` |
-| `buka_24_jam` | `Ya` atau `Tidak` (bila Ya, kolom jam diabaikan) |
-| `senin_buka`, `senin_tutup` … `minggu_buka`, `minggu_tutup` | `HH:MM` (24 jam) atau `-` bila tutup seharian |
-| `alamat`, `link_maps` | Teks, boleh kosong (tautan hanya http/https yang dipakai) |
+| Skor | C1 IPK | C2 Tes Teknis | C3 Microteaching | C4 Beban SKS |
+|--:|--:|--:|--:|--:|
+| **5** | >= 3,75 | 86 – 100 | 86 – 100 | <= 16 |
+| **4** | 3,50 – 3,74 | 76 – 85 | 76 – 85 | 17 – 18 |
+| **3** | 3,25 – 3,49 | 66 – 75 | 66 – 75 | 19 – 20 |
+| **2** | 3,00 – 3,24 | 56 – 65 | 56 – 65 | 21 – 22 |
+| **1** | < 3,00 | <= 55 | <= 55 | >= 23 |
 
-Jam melewati tengah malam: buka `18:00`, tutup `02:00` dibaca tutup pukul 02:00 hari berikutnya. Tutup `00:00` dibaca akhir hari. Batas ukuran berkas 10 MB; format selain `.xlsx` (termasuk `.xls` dan CSV) ditolak dengan pesan yang jelas.
+## Format Berkas Excel (`.xlsx`)
 
-## Metode singkat
+1. **Format Workbook (`SPK_FINAL.xlsx`)**:
+   - Mencari sheet `DATA KANDIDAT` (abaikan huruf besar/kecil, spasi, garis bawah).
+   - Mencari baris header yang memuat `Kode Alternatif` dan `Nama Kandidat`, lalu membaca baris kandidat di bawahnya sampai baris kosong.
+   - Mengambil nilai `Kuota Lolos` bila tersedia (bawaan = `1`).
+2. **Format Tabel Datar (Template)**:
+   - Memakai sheet `Data` bila ada, atau sheet pertama.
+   - Kolom wajib: `kode`, `nama`, `ipk`, `nilai_tes_teknis`, `nilai_microteaching`, `beban_sks`.
+   - Kolom opsional: `kuota_lolos` (bawaan = `1`).
 
-Empat kriteria (harga, jarak, sisa jam buka, popularitas) dinilai BAIK atau BURUK lewat fungsi keanggotaan linier, digabung oleh **16 aturan** (semua kombinasi), AND = minimum. Konsekuen aturan TINGGI bila jumlah bobot variabel berstatus BAIK ≥ 50, selain itu RENDAH. TINGGI memberi z = α, RENDAH memberi z = 1 − α, dan skor = Σ(α·z) / Σ(α) × 100.
+Batas ukuran berkas 10 MB; format selain `.xlsx` (termasuk `.xls` dan CSV) ditolak. Pustaka Excel yang dipakai hanya `read-excel-file` dan `write-excel-file`.
 
-Contoh satu tempat (harga Rp25.000 tengah, jarak 1,2 km, sisa 90 menit, rating 4,3, 220 ulasan, rentang harga Rp10.000–50.000, jarak maks 5 km, bobot bawaan):
+## Struktur Proyek
 
-| Variabel | BAIK | BURUK |
-|:--|--:|--:|
-| Harga | 0,6250 | 0,3750 |
-| Jarak | 0,7600 | 0,2400 |
-| Jam | 0,5000 | 0,5000 |
-| Popularitas | 0,3000 | 0,3200 |
-
-Σα = 4,4000 dan Σα·z = 2,0896, sehingga z\* = 0,4749 dan **skor = 47,49**. Tabel 16 aturan lengkap dan seluruh rumus ada di [`docs/METODE.md`](docs/METODE.md).
-
-**Keterbatasan metode (jujur):** pada rumus sesuai spesifikasi, tempat yang unggul di semua kriteria belum tentu berskor lebih tinggi. Ini sifat metode, bukan galat tampilan; rinciannya di `docs/METODE.md` bagian 7.
-
-## Struktur proyek
-
-```
+```text
 src/
-  engine/          Mesin fuzzy (TypeScript murni, tanpa React): geo, time, membership, rules, tsukamoto, filters, pipeline
-  data/            Baca/validasi Excel, template, contoh, store (Context), penyimpanan IndexedDB
+  data/            Parser .xlsx (workbook & datar), validasi, template, contoh, store, IndexedDB
+  engine/          Mesin hitung SPK (diperbarui pada Tahap 2)
   features/
-    beranda/       Unggah data, hero, pemulihan data tersimpan
-    preferensi/    Form lokasi/waktu/harga/jarak/bobot, peta pemilihan
-    hasil/         Tab hasil, peta, grafik SVG, ekspor (CSV/XLSX/cetak)
-  components/      UI dasar (ui/), kerangka halaman, ErrorBoundary
-  lib/             strings.ts (semua teks UI), config, tema, kontras WCAG
-  styles/index.css Token warna terang/gelap, peta, cetak
-scripts/           buat-contoh.ts (data contoh), kontras.ts (audit kontras)
-docs/METODE.md     Penjelasan metode untuk laporan
+    beranda/       HeroBeranda, Dropzone unggah berkas, pemulihan data tersimpan
+    pengaturan/    Kuota lolos, slider bobot (min 5%), pilihan bobot, editor matriks AHP, kurva fuzzy
+    hasil/         Tab Ringkasan, Perbandingan, Rincian Metode, Fuzzy, Analisis, dan ekspor CSV/XLSX/PDF
+  components/      UI dasar (ui/), kerangka halaman (AppShell, TidakDitemukan, ErrorBoundary)
+  lib/             config.ts, strings.ts, kriteria.ts, tema.ts, kontras.ts
+  styles/index.css Token warna terang/gelap dan cetak
+scripts/           buat-contoh.ts, kontras.ts
+docs/METODE.md     Ringkasan metode perhitungan
 .github/workflows/deploy.yml
-SPEC.md DESIGN.md PROGRESS.md
 ```
 
 ## Deploy ke GitHub Pages
 
 1. Dorong proyek ke repositori GitHub (cabang `main`).
-2. Di repositori: **Settings → Pages → Build and deployment → Source: GitHub Actions**. Langkah ini wajib; tanpanya workflow tidak bisa menerbitkan situs.
-3. Setiap push ke `main` menjalankan `.github/workflows/deploy.yml`: Node 22, `npm ci`, `npm test`, `npm run kontras`, `npm run build`, lalu unggah `dist/` dan terbitkan.
-4. Alamat situs muncul di ringkasan job `deploy` (biasanya `https://<pengguna>.github.io/<repo>/`).
+2. Di repositori: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+3. Setiap push ke `main` menjalankan `.github/workflows/deploy.yml`: `npm ci`, `npm test`, `npm run kontras`, `npm run build`, lalu unggah `dist/`.
+4. Aplikasi memakai `HashRouter` dan `base: './'`.
 
-Aplikasi memakai `HashRouter` dan `base: './'`, jadi jalan di sub-path GitHub Pages tanpa pengaturan tambahan dan refresh di halaman mana pun tidak menghasilkan 404 dari server.
+## Privasi
 
-## Privasi dan data
-
-- Berkas Excel dibaca di peramban dan tidak dikirim ke mana pun.
-- Preferensi dan pilihan tema disimpan di `localStorage`. Data tempat yang sudah diurai (opsional) disimpan di IndexedDB; hapus lewat tombol **Hapus data tersimpan** di Beranda atau lewat pengaturan situs peramban.
-- Peta memakai tile OpenStreetMap, sehingga peramban meminta gambar peta ke server OSM.
-
-## Lisensi data peta
-
-Peta © kontributor OpenStreetMap.
+- Semua proses berjalan di peramban. Berkas tidak diunggah ke server.
+- Tema disimpan di `localStorage` (`spk-asisten-lab:tema`). Data kandidat hasil penguraian disimpan secara lokal di IndexedDB (`spk-asisten-lab`) dan dapat dihapus kapan saja lewat tombol **Hapus data tersimpan**.

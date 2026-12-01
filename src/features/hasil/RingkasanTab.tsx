@@ -1,112 +1,107 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
-import { Skeleton } from '@/components/ui'
-import type { HasilPipeline } from '@/engine/pipeline'
-import type { Preferensi } from '@/engine/types'
-import { cn } from '@/lib/cn'
+import { Info } from 'lucide-react'
+import { Badge, Card } from '@/components/ui'
+import type { HasilSpk } from '@/engine'
 import { S } from '@/lib/strings'
-import { useMedia } from '@/lib/useMedia'
-import { BatasGalat } from './BatasGalat'
-import { BottomSheet } from './BottomSheet'
-import { DetailTempat, KartuHasil } from './Kartu'
-import { bandingkanTeratas } from './logika'
+import { DAFTAR_METODE, LABEL_METODE, deteksiBedaUrutan, fmtAngka } from './logika'
 
-// Leaflet dimuat malas: hanya saat tab Ringkasan dibuka.
-const PetaHasil = lazy(() => import('./PetaHasil'))
-const T = S.hasil
-const LANGKAH = 50
+const T = S.hasil.ringkasan
 
-interface Props { pref: Preferensi; hasil: HasilPipeline; terpilih: number | null; setTerpilih: (id: number | null) => void; onRincian: (id: number) => void }
-
-function Banding({ hasil, pref, onPilih }: { hasil: HasilPipeline; pref: Preferensi; onPilih: (id: number) => void }) {
-  const top = hasil.peringkat.slice(0, 3)
-  const baris = bandingkanTeratas(top, pref)
-  return (
-    <section aria-labelledby="banding-judul" className="grid gap-3">
-      <h2 id="banding-judul" className="font-display text-2xl font-semibold">{T.banding.title}</h2>
-      <div className="overflow-x-auto rounded-lg border border-line bg-surface">
-        <table className="w-full min-w-[34rem] border-collapse text-sm">
-          <thead>
-            <tr>
-              <th scope="col" className="w-36 p-3 text-left text-xs font-medium text-muted">Kriteria</th>
-              {top.map((t) => (
-                <th key={t.place.id} scope="col" className="p-3 text-left align-top">
-                  <button type="button" onClick={() => onPilih(t.place.id)} title={T.banding.lihat} className="flex min-h-11 items-start gap-2 text-left font-semibold underline-offset-4 hover:underline">
-                    <span className="num grid size-6 shrink-0 place-items-center rounded-full bg-primary text-xs font-bold text-on-primary">{t.peringkat}</span>{t.place.nama}
-                  </button>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {baris.map((b) => (
-              <tr key={b.kunci} className="border-t border-line">
-                <th scope="row" className="p-3 text-left font-medium text-muted">{b.label}</th>
-                {b.nilai.map((n, i) => (
-                  <td key={i} className={cn('num p-3', b.terbaik.includes(i) && 'font-bold')}>
-                    {n}{b.terbaik.includes(i) && <><span aria-hidden> ✓</span><span className="sr-only"> ({T.banding.terbaik})</span></>}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
-  )
-}
-
-export default function RingkasanTab({ pref, hasil, terpilih, setTerpilih, onRincian }: Props) {
-  const lebar = useMedia('(min-width: 1024px)')
-  const [tampil, setTampil] = useState(LANGKAH)
-  const [dorong, setDorong] = useState(0)
-  const data = hasil.peringkat
-  const dipilih = data.find((t) => t.place.id === terpilih) ?? null
-
-  const pilih = (id: number) => {
-    const t = data.find((x) => x.place.id === id)
-    if (t && t.peringkat > tampil) setTampil(Math.ceil(t.peringkat / LANGKAH) * LANGKAH)
-    setTerpilih(id)
-    setDorong((n) => n + 1)
-  }
-  useEffect(() => {
-    if (terpilih === null) return
-    document.getElementById(`kartu-${terpilih}`)?.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
-  }, [terpilih, tampil])
-
-  const panel = (
-    <div className="grid gap-3">
-      {dipilih && <DetailTempat t={dipilih} pref={pref} onTutup={() => setTerpilih(null)} onRincian={onRincian} />}
-      <h2 className="font-display text-xl font-semibold">{T.daftar.title} <span className="num text-sm font-normal text-muted">({data.length})</span></h2>
-      <ol className="grid gap-2">
-        {data.slice(0, tampil).map((t) => <KartuHasil key={t.place.id} t={t} pref={pref} aktif={t.place.id === terpilih} onPilih={pilih} />)}
-      </ol>
-      {tampil < data.length && <button type="button" onClick={() => setTampil((n) => n + LANGKAH)} className="h-11 rounded-md border border-line text-sm font-semibold hover:border-accent">{T.daftar.lagi}</button>}
-    </div>
-  )
-
-  const peta = (
-    <BatasGalat pesan={T.peta.gagal}>
-      <Suspense fallback={<Skeleton className="h-full min-h-[18rem] w-full" />}>
-        <PetaHasil hasil={data} lokasi={pref.lokasi} terpilih={terpilih} onPilih={pilih} />
-      </Suspense>
-    </BatasGalat>
-  )
+export function RingkasanTab({ hasil }: { hasil: HasilSpk }) {
+  const top3 = hasil.konsensus.slice(0, 3)
+  const beda = deteksiBedaUrutan(hasil)
 
   return (
-    <div className="grid gap-8">
-      <Banding hasil={hasil} pref={pref} onPilih={pilih} />
-      {lebar ? (
-        <div className="grid grid-cols-[minmax(0,1fr)_26rem] items-start gap-4">
-          <div className="sticky top-4 h-[calc(100dvh-2rem)] max-h-[48rem] min-h-[28rem]">{peta}</div>
-          <div className="max-h-[calc(100dvh-2rem)] overflow-y-auto pr-1">{panel}</div>
+    <div className="grid gap-6">
+      <section aria-labelledby="h-top3" className="grid gap-3">
+        <h2 id="h-top3" className="font-display text-2xl">{T.top3}</h2>
+        <div className="grid gap-4 md:grid-cols-3">
+          {top3.map((b) => (
+            <Card key={b.kandidat.id} className="grid gap-3">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <span className="num grid size-8 shrink-0 place-items-center rounded-full bg-primary text-sm font-bold text-on-primary">
+                    {b.peringkat}
+                  </span>
+                  <div>
+                    <p className="font-semibold leading-tight">{b.kandidat.nama}</p>
+                    <p className="num text-xs text-muted">{b.kandidat.kode}</p>
+                  </div>
+                </div>
+                <Badge tone={b.status === 'Diterima' ? 'ok' : 'neutral'}>{b.status}</Badge>
+              </div>
+              <dl className="num grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-muted">
+                <div><dt className="inline">IPK: </dt><dd className="inline font-semibold text-fg">{b.kandidat.ipk.toFixed(2).replace('.', ',')}</dd></div>
+                <div><dt className="inline">Tes: </dt><dd className="inline font-semibold text-fg">{b.kandidat.nilaiTesTeknis}</dd></div>
+                <div><dt className="inline">Micro: </dt><dd className="inline font-semibold text-fg">{b.kandidat.nilaiMicroteaching}</dd></div>
+                <div><dt className="inline">SKS: </dt><dd className="inline font-semibold text-fg">{b.kandidat.bebanSks}</dd></div>
+              </dl>
+              <p className="num border-t border-line pt-2 text-xs text-muted">
+                Rata-rata peringkat: <strong className="text-fg">{fmtAngka(b.rataRataPeringkat, 2)}</strong>
+              </p>
+            </Card>
+          ))}
         </div>
-      ) : (
-        <>
-          <div className="h-[60dvh] min-h-[18rem]">{peta}</div>
-          <div className="h-24" aria-hidden />
-          <BottomSheet judul={T.daftar.title} dorong={dorong}>{panel}</BottomSheet>
-        </>
-      )}
+      </section>
+
+      <section aria-labelledby="h-beda" className="rounded-lg border border-line bg-surface p-4">
+        <div className="flex items-start gap-3">
+          <Info className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden />
+          <div className="grid gap-2 text-sm">
+            <h2 id="h-beda" className="font-semibold">{T.bedaUrutanJudul}</h2>
+            {beda.samaSemua ? (
+              <p className="text-muted">{T.semuaSama}</p>
+            ) : (
+              <>
+                <p className="text-muted">{T.bedaUrutanKet}</p>
+                <ul className="num flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+                  {beda.urutanPerMetode.map((m) => (
+                    <li key={m.id}>
+                      <strong className={m.samaDenganKonsensus ? 'text-fg' : 'text-warn'}>{m.label}:</strong>{' '}
+                      {m.kodeUrutan.join(' → ')}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <Card className="grid gap-4">
+        <h2 className="font-display text-2xl">{T.tabelJudul}</h2>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="text-muted">
+              <tr>
+                <th className="py-2 pr-3 font-medium">Peringkat</th>
+                <th className="py-2 pr-3 font-medium">Kode</th>
+                <th className="py-2 pr-3 font-medium">Nama Kandidat</th>
+                {DAFTAR_METODE.map((m) => (
+                  <th key={m} className="px-2 py-2 text-center font-medium">{LABEL_METODE[m]}</th>
+                ))}
+                <th className="px-2 py-2 text-right font-medium">Rata-rata</th>
+                <th className="py-2 pl-3 text-right font-medium">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {hasil.konsensus.map((b) => (
+                <tr key={b.kandidat.id} className="border-t border-line">
+                  <td className="num py-2.5 pr-3 font-bold">#{b.peringkat}</td>
+                  <td className="num py-2.5 pr-3 font-semibold">{b.kandidat.kode}</td>
+                  <td className="py-2.5 pr-3">{b.kandidat.nama}</td>
+                  {DAFTAR_METODE.map((m) => (
+                    <td key={m} className="num px-2 py-2.5 text-center">#{b.metode[m].peringkat}</td>
+                  ))}
+                  <td className="num px-2 py-2.5 text-right font-semibold">{fmtAngka(b.rataRataPeringkat, 2)}</td>
+                  <td className="py-2.5 pl-3 text-right">
+                    <Badge tone={b.status === 'Diterima' ? 'ok' : 'neutral'}>{b.status}</Badge>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
     </div>
   )
 }

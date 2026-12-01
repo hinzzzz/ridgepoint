@@ -1,8 +1,8 @@
 /**
  * Normalisasi angka format Indonesia (titik = ribuan, koma = desimal) dan en-US (koma = ribuan,
- * titik = desimal). Pemisah tunggal yang ambigu (mis. "25,000" vs "-7,756") ditentukan oleh jenis kolom:
- * - 'bulat'   (harga, ulasan): pemisah tunggal + tepat 3 digit sesudahnya = ribuan; selain itu desimal.
- * - 'desimal' (rating, koordinat): pemisah tunggal selalu desimal.
+ * titik = desimal). Pemisah tunggal yang ambigu (mis. "1.250" vs "3,82") ditentukan oleh jenis kolom:
+ * - 'bulat'   (beban_sks, kuota_lolos): pemisah tunggal + tepat 3 digit sesudahnya = ribuan; selain itu desimal.
+ * - 'desimal' (ipk, nilai_tes_teknis, nilai_microteaching): pemisah tunggal selalu desimal.
  * Bila titik dan koma sama-sama ada, pemisah yang paling kanan adalah desimal.
  */
 export type JenisAngka = 'bulat' | 'desimal'
@@ -17,7 +17,7 @@ function ribuanValid(bagian: string, sep: '.' | ','): boolean {
 export function parseAngka(masukan: unknown, jenis: JenisAngka): number | null {
   if (typeof masukan === 'number') return Number.isFinite(masukan) ? masukan : null
   if (typeof masukan !== 'string') return null
-  let s = masukan.replace(/[\s\u00a0\u202f]/g, '').replace(/^rp\.?/i, '')
+  let s = masukan.replace(/[\s\u00a0\u202f]/g, '')
   let tanda = 1
   if (s.startsWith('-')) { tanda = -1; s = s.slice(1) } else if (s.startsWith('+')) s = s.slice(1)
   if (!/^[\d.,]*\d$/.test(s) || !/\d/.test(s)) return null
@@ -49,15 +49,4 @@ export function parseAngka(masukan: unknown, jenis: JenisAngka): number | null {
   }
   const n = Number(angka)
   return Number.isFinite(n) ? tanda * n : null
-}
-
-/** "Ya"/"Tidak" (juga y/t, yes/no, true/false, 1/0, boolean). null bila tidak dikenali. */
-export function parseYaTidak(masukan: unknown): boolean | null {
-  if (typeof masukan === 'boolean') return masukan
-  if (typeof masukan === 'number') return masukan === 1 ? true : masukan === 0 ? false : null
-  if (typeof masukan !== 'string') return null
-  const s = masukan.trim().toLowerCase()
-  if (['ya', 'y', 'yes', 'true', '1'].includes(s)) return true
-  if (['tidak', 't', 'no', 'n', 'false', '0'].includes(s)) return false
-  return null
 }

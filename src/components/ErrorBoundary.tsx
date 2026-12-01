@@ -9,7 +9,7 @@ interface State { galat: Error | null }
 export class ErrorBoundary extends Component<Props, State> {
   state: State = { galat: null }
   static getDerivedStateFromError(galat: Error): State { return { galat } }
-  componentDidCatch(galat: Error, info: ErrorInfo) { console.error('Ridgepoint: galat tak tertangani', galat, info.componentStack) }
+  componentDidCatch(galat: Error, info: ErrorInfo) { console.error('SPK Asisten Lab: galat tak tertangani', galat, info.componentStack) }
   render() {
     if (!this.state.galat) return this.props.children
     const T = S.galat

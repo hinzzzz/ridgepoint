@@ -16,7 +16,7 @@ describe('kontras WCAG', () => {
     const t = bacaToken(css)
     expect(selesaikan(t, 'terang')['--fg']).toBe('#091d36')
     expect(selesaikan(t, 'gelap')['--fg']).toBe('#f1f1f0')
-    expect(selesaikan(t, 'gelap')['--map-bg']).toBe('#0f2847')
+    expect(selesaikan(t, 'gelap')['--surface']).toBe('#0f2847')
   })
   it('semua pasangan warna yang dipakai lolos WCAG AA di mode terang dan gelap', () => {
     const gagal = hitungKontras(css).filter((h) => !h.lolos).map((h) => `${h.tema} ${h.nama}: ${h.rasio.toFixed(2)} < ${h.ambang}`)

@@ -1,60 +1,33 @@
-// Tipe bersama mesin. TypeScript murni: tanpa React/DOM.
+import type { Kandidat } from '@/data/types'
+import type { KodeKriteria, SkorKriteria } from '@/lib/kriteria'
 
-/** Indeks hari: 0 = Senin … 6 = Minggu (urutan kolom di berkas Excel). */
-export type Hari = 0 | 1 | 2 | 3 | 4 | 5 | 6
-export const NAMA_HARI = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'] as const
+export type BobotKriteria = Record<KodeKriteria, number>
+export type NilaiKriteria = Record<KodeKriteria, number>
+export type MatriksAhp = readonly (readonly number[])[]
+export type StatusKelulusan = 'Diterima' | 'Tidak Lolos'
+export type IdMetode = 'saw' | 'wp' | 'ahp' | 'topsis' | 'sugeno' | 'mamdani'
 
-/** Jam buka satu hari, dalam menit sejak 00:00 (0–1440). Tutup <= buka berarti tutup lewat tengah malam. */
-export interface JamBuka {
-  buka: number
-  tutup: number
+export interface BarisSkorKonversi {
+  kandidat: Kandidat
+  skor: SkorKriteria
 }
 
-export interface Place {
-  /** Nomor baris di berkas Excel (header = baris 1), juga menjadi id unik. */
-  id: number
-  nama: string
-  hargaMin: number
-  hargaMax: number
-  rating: number
-  jumlahUlasan: number
-  lat: number
-  lng: number
-  bisaDiTempat: boolean
-  buka24Jam: boolean
-  /** 7 elemen (Senin…Minggu); null = tutup sepanjang hari. */
-  jam: (JamBuka | null)[]
-  alamat: string
-  linkMaps: string
+export interface BarisMatriksKriteria {
+  kandidat: Kandidat
+  nilai: NilaiKriteria
 }
 
-export interface LatLng {
-  lat: number
-  lng: number
+export interface HasilPeringkat {
+  kandidat: Kandidat
+  nilai: number
+  peringkat: number
 }
 
-export interface Bobot {
-  harga: number
-  jarak: number
-  jam: number
-  popularitas: number
+export interface OpsiSpk {
+  /** Bobot kustom (opsional); bila tidak valid, otomatis memakai BOBOT_TETAP dari src/lib/kriteria.ts. */
+  bobot?: Partial<BobotKriteria>
+  /** Matriks perbandingan berpasangan 4x4 Saaty untuk AHP (opsional); bila tidak valid, memakai matriks bawaan. */
+  matriksAhp?: MatriksAhp
+  /** Jumlah kuota penerima (opsional, bawaan KUOTA_DEFAULT = 1). */
+  kuotaLolos?: number
 }
-
-export interface Preferensi {
-  lokasi: LatLng
-  hari: Hari
-  /** Menit sejak 00:00. */
-  jamKunjungan: number
-  /** Menit sejak 00:00; lebih kecil dari jamKunjungan = pulang lewat tengah malam. */
-  jamPulang: number
-  hargaMin: number
-  hargaMaks: number
-  /** 0 = tanpa batas (pakai jarak terjauh antar kandidat). */
-  jarakMaksKm: number
-  bobot: Bobot
-}
-
-export type Variabel = 'harga' | 'jarak' | 'jam' | 'popularitas'
-export const VARIABEL: readonly Variabel[] = ['harga', 'jarak', 'jam', 'popularitas']
-export type Status = 'BAIK' | 'BURUK'
-export type Konsekuen = 'TINGGI' | 'RENDAH'

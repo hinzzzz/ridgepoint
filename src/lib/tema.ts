@@ -1,6 +1,6 @@
 // Tema terang/gelap: 'sistem' mengikuti prefers-color-scheme (CSS), 'terang'/'gelap' adalah pilihan manual yang disimpan.
 export type PilihanTema = 'sistem' | 'terang' | 'gelap'
-export const KUNCI_TEMA = 'ridgepoint:tema'
+export const KUNCI_TEMA = 'spk-asisten-lab:tema'
 export const URUTAN_TEMA: readonly PilihanTema[] = ['sistem', 'terang', 'gelap']
 
 type Penyimpanan = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>

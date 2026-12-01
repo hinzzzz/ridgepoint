@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import type { Place } from '@/engine/types'
+import { KUOTA_DEFAULT } from '@/lib/kriteria'
 import { bacaXlsx, UKURAN_MAKS } from './parseXlsx'
 import { bacaRekaman, hapusRekaman, simpanRekaman, type InfoRekaman, type RekamanData } from './simpanLokal'
-import type { LaporanData } from './validate'
+import type { Kandidat, LaporanData } from './types'
 
 export type StatusData = 'kosong' | 'memuat' | 'siap' | 'galat'
 
@@ -10,13 +10,15 @@ interface DataState {
   status: StatusData
   namaBerkas: string | null
   laporan: LaporanData | null
+  kuotaLolos: number
   /** Pesan galat tingkat berkas (format salah, terlalu besar, kolom hilang, dll). */
   pesanGalat: string | null
 }
 
 export interface DataStore extends DataState {
-  /** Tempat valid hasil pembacaan (kosong bila belum ada data). */
-  places: Place[]
+  /** Kandidat valid hasil pembacaan (kosong bila belum ada data). */
+  kandidat: Kandidat[]
+  ubahKuota: (kuota: number) => void
   muat: (file: File) => Promise<void>
   /** Kembali ke keadaan awal (tombol Ganti Data). */
   reset: () => void
@@ -28,8 +30,8 @@ export interface DataStore extends DataState {
   hapusTersimpan: () => Promise<boolean>
 }
 
-const AWAL: DataState = { status: 'kosong', namaBerkas: null, laporan: null, pesanGalat: null }
-const TANPA_TEMPAT: Place[] = []
+const AWAL: DataState = { status: 'kosong', namaBerkas: null, laporan: null, kuotaLolos: KUOTA_DEFAULT, pesanGalat: null }
+const TANPA_KANDIDAT: Kandidat[] = []
 const Ctx = createContext<DataStore | null>(null)
 
 export function DataProvider({ children }: { children: ReactNode }) {
@@ -52,15 +54,21 @@ export function DataProvider({ children }: { children: ReactNode }) {
     setState({ ...AWAL, status: 'memuat', namaBerkas: nama })
     try {
       const laporan = await bacaXlsx(file)
-      if (laporan.fatal) setState({ status: 'galat', namaBerkas: nama, laporan, pesanGalat: laporan.fatal })
-      else {
-        setState({ status: 'siap', namaBerkas: nama, laporan, pesanGalat: null })
+      if (laporan.fatal) {
+        setState({ status: 'galat', namaBerkas: nama, laporan, kuotaLolos: KUOTA_DEFAULT, pesanGalat: laporan.fatal })
+      } else {
+        setState({ status: 'siap', namaBerkas: nama, laporan, kuotaLolos: laporan.kuotaLolos, pesanGalat: null })
         // Simpan hasil urai (bukan berkas) untuk refresh berikutnya; gagal = diam-diam, aplikasi tetap jalan.
-        void simpanRekaman(nama, laporan.places).then((ok) => { if (ok) void bacaRekaman().then(setRekaman) })
+        void simpanRekaman(nama, laporan.kandidat, laporan.kuotaLolos).then((ok) => { if (ok) void bacaRekaman().then(setRekaman) })
       }
     } catch {
       setState({ ...AWAL, status: 'galat', namaBerkas: nama, pesanGalat: 'Terjadi kesalahan saat membaca berkas.' })
     }
+  }, [])
+
+  const ubahKuota = useCallback((kuota: number) => {
+    if (!Number.isInteger(kuota) || kuota < 1) return
+    setState((prev) => ({ ...prev, kuotaLolos: kuota }))
   }, [])
 
   const reset = useCallback(() => setState(AWAL), [])
@@ -68,9 +76,19 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const pulihkan = useCallback(async () => {
     const r = rekaman ?? (await bacaRekaman())
     if (!r) return false
-    const harga = r.places.reduce((a, p) => ({ min: Math.min(a.min, p.hargaMin), maks: Math.max(a.maks, p.hargaMax) }), { min: Infinity, maks: -Infinity })
-    const laporan: LaporanData = { fatal: null, places: r.places, galat: [], peringatan: [], totalBaris: r.places.length, barisBermasalah: 0, rentangHarga: harga }
-    setState({ status: 'siap', namaBerkas: r.nama, laporan, pesanGalat: null })
+    const laporan: LaporanData = {
+      fatal: null,
+      kandidat: r.kandidat,
+      kuotaLolos: r.kuotaLolos,
+      sumberKuota: 'berkas',
+      formatSumber: null,
+      namaSheet: null,
+      galat: [],
+      peringatan: [],
+      totalBaris: r.kandidat.length,
+      barisBermasalah: 0,
+    }
+    setState({ status: 'siap', namaBerkas: r.nama, laporan, kuotaLolos: r.kuotaLolos, pesanGalat: null })
     return true
   }, [rekaman])
 
@@ -80,11 +98,14 @@ export function DataProvider({ children }: { children: ReactNode }) {
     return ok
   }, [])
 
-  const tersimpan = useMemo<InfoRekaman | null>(() => (rekaman ? { nama: rekaman.nama, jumlah: rekaman.places.length, disimpanPada: rekaman.disimpanPada } : null), [rekaman])
+  const tersimpan = useMemo<InfoRekaman | null>(
+    () => (rekaman ? { nama: rekaman.nama, jumlah: rekaman.kandidat.length, kuotaLolos: rekaman.kuotaLolos, disimpanPada: rekaman.disimpanPada } : null),
+    [rekaman],
+  )
 
   const value = useMemo<DataStore>(
-    () => ({ ...state, places: state.laporan?.places ?? TANPA_TEMPAT, muat, reset, tersimpan, pulihkan, hapusTersimpan }),
-    [state, muat, reset, tersimpan, pulihkan, hapusTersimpan],
+    () => ({ ...state, kandidat: state.laporan?.kandidat ?? TANPA_KANDIDAT, ubahKuota, muat, reset, tersimpan, pulihkan, hapusTersimpan }),
+    [state, ubahKuota, muat, reset, tersimpan, pulihkan, hapusTersimpan],
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

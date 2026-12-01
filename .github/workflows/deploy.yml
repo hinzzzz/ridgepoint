@@ -1,6 +1,6 @@
-# Deploy ke GitHub Pages.
+# Deploy SPK Asisten Lab ke GitHub Pages.
 # PENTING: di repo, Settings > Pages > Build and deployment > Source harus "GitHub Actions".
-name: Deploy ke GitHub Pages
+name: Deploy SPK Asisten Lab ke GitHub Pages
 
 on:
   push:

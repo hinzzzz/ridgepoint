@@ -1,7 +1,5 @@
-// Ekspor ke berkas (butuh DOM). Dimuat malas lewat import() dari tombol ekspor, jadi pustaka Excel
-// dan kode ini tidak masuk bundel awal.
 import type { Sheet } from 'write-excel-file/browser'
-import { keCsv, namaBerkas, type SelEkspor, type TabelEkspor } from './ekspor'
+import { keCsv, namaBerkas, type PaketEkspor } from './ekspor'
 
 const tebal = (v: string) => ({ value: v, fontWeight: 'bold' as const })
 
@@ -14,31 +12,23 @@ export function unduhBlob(blob: Blob, nama: string): void {
   document.body.appendChild(a)
   a.click()
   a.remove()
-  // Beri waktu browser memulai unduhan sebelum URL dicabut.
   setTimeout(() => URL.revokeObjectURL(url), 10_000)
 }
 
-export function unduhCsv(t: TabelEkspor, waktu: number): void {
-  unduhBlob(new Blob([keCsv(t)], { type: 'text/csv;charset=utf-8' }), namaBerkas('csv', waktu))
+export function unduhCsv(paket: PaketEkspor, waktu: number): void {
+  unduhBlob(new Blob([keCsv(paket)], { type: 'text/csv;charset=utf-8' }), namaBerkas('csv', waktu))
 }
 
-export function lembarXlsx(t: TabelEkspor): Sheet<unknown>[] {
-  const hasil = {
-    sheet: 'Hasil',
-    data: [t.header.map(tebal), ...t.baris],
-    columns: t.header.map((h) => ({ width: h === 'Nama' ? 36 : h === 'Alamat' || h === 'Tautan peta' ? 40 : Math.min(26, Math.max(12, h.length * 0.9)) })),
+export function lembarXlsx(paket: PaketEkspor): Sheet<unknown>[] {
+  return paket.sheets.map((s) => ({
+    sheet: s.nama,
+    data: [s.header.map(tebal), ...s.baris],
+    columns: s.header.map((h) => ({ width: Math.min(28, Math.max(12, h.length + 3)) })),
     stickyRowsCount: 1,
-  }
-  const pref = {
-    sheet: 'Preferensi',
-    data: [[tebal('Preferensi'), tebal('Nilai')], ...t.preferensi.map(([k, v]): SelEkspor[] => [k, v])],
-    columns: [{ width: 42 }, { width: 28 }],
-  }
-  // "Hasil" pertama agar terbuka lebih dulu.
-  return [hasil, pref] as unknown as Sheet<unknown>[]
+  })) as unknown as Sheet<unknown>[]
 }
 
-export async function unduhXlsx(t: TabelEkspor, waktu: number): Promise<void> {
+export async function unduhXlsx(paket: PaketEkspor, waktu: number): Promise<void> {
   const { default: tulis } = await import('write-excel-file/browser')
-  await tulis(lembarXlsx(t) as never).toFile(namaBerkas('xlsx', waktu))
+  await tulis(lembarXlsx(paket) as never).toFile(namaBerkas('xlsx', waktu))
 }

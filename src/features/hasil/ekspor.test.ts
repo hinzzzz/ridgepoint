@@ -1,67 +1,82 @@
+import fs from 'node:fs'
+import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { jalankanPipeline } from '@/engine/pipeline'
-import type { Place, Preferensi } from '@/engine/types'
-import { BOBOT_DEFAULT } from '@/engine/rules'
-import { BATAS_CETAK, HEADER_HASIL, keCsv, namaBerkas, netralkanRumus, susunEkspor } from './ekspor'
+import { buatPengaturanAwal, type HasilTersimpan } from '@/data/hasil'
+import { bacaXlsx } from '@/data/parseXlsx'
+import { jalankanSpk } from '@/engine'
+import { BOBOT_TETAP } from '@/lib/kriteria'
+import { keCsv, namaBerkas, netralkanRumus, susunEkspor } from './ekspor'
+import { lembarXlsx } from './eksporFile'
 
-const jam = Array.from({ length: 7 }, () => ({ buka: 8 * 60, tutup: 22 * 60 }))
-const tempat = (id: number, nama: string, o: Partial<Place> = {}): Place => ({
-  id, nama, hargaMin: 10000, hargaMax: 30000, rating: 4.5, jumlahUlasan: 300, lat: -7.78 + id * 0.001, lng: 110.37,
-  bisaDiTempat: true, buka24Jam: false, jam, alamat: 'Jl. Contoh', linkMaps: 'https://maps.example/x', ...o,
-})
-const pref: Preferensi = {
-  lokasi: { lat: -7.78, lng: 110.37 }, hari: 2, jamKunjungan: 12 * 60, jamPulang: 14 * 60,
-  hargaMin: 5000, hargaMaks: 50000, jarakMaksKm: 0, bobot: { ...BOBOT_DEFAULT },
-}
+const keBlob = (b: Uint8Array | ArrayBuffer): Blob =>
+  new Blob([b instanceof Uint8Array ? Uint8Array.from(b) : b])
 
-describe('ekspor', () => {
-  const places = [tempat(2, 'Kedai A'), tempat(3, 'Kedai "B", enak'), tempat(4, '=HYPERLINK("x")', { linkMaps: 'javascript:alert(1)', alamat: 'Baris 1\nBaris 2' })]
-  const hasil = jalankanPipeline(places, pref)
-  const t = susunEkspor(pref, hasil, places.length, Date.UTC(2026, 11, 1, 3, 0, 0))
+describe('ekspor & alur unggah SPK_FINAL.xlsx', () => {
+  it('alur penuh SPK_FINAL.xlsx -> jalankanSpk -> ekspor CSV & 8 sheet Excel (Data, Bobot, SAW, WP, AHP, TOPSIS, Fuzzy, Rekap)', async () => {
+    const fixture = path.resolve(import.meta.dirname, '../../data/__fixtures__/SPK_FINAL.xlsx')
+    const laporan = await bacaXlsx(keBlob(fs.readFileSync(fixture)))
+    expect(laporan.fatal).toBeNull()
+    expect(laporan.kandidat).toHaveLength(5)
+    expect(laporan.kuotaLolos).toBe(1)
 
-  it('jumlah kolom tiap baris = jumlah header; satu baris per hasil', () => {
-    expect(t.baris).toHaveLength(hasil.peringkat.length)
-    for (const r of t.baris) expect(r).toHaveLength(HEADER_HASIL.length)
-  })
-  it('memuat preferensi yang dipakai (bobot, harga, waktu, lokasi)', () => {
-    const peta = new Map(t.preferensi)
-    expect(peta.get('Bobot Harga (%)')).toBe(BOBOT_DEFAULT.harga)
-    expect(peta.get('Bobot Popularitas (%)')).toBe(BOBOT_DEFAULT.popularitas)
-    expect(peta.get('Harga maksimum (Rp)')).toBe(50000)
-    expect(peta.get('Hari kunjungan')).toBe('Rabu')
-    expect(peta.get('Jam kunjungan')).toBe('12:00')
-    expect(peta.get('Jumlah tempat di data')).toBe(3)
-  })
-  it('skor dan derajat tiap kriteria sama dengan rincian engine', () => {
-    for (const [i, r] of hasil.peringkat.entries()) {
-      const b = t.baris[i]
-      expect(b[0]).toBe(r.peringkat)
-      expect(b[2]).toBeCloseTo(r.rincian.skor, 2)
-      expect(b[9]).toBeCloseTo(r.rincian.keanggotaan.harga.baik, 4)
-      expect(b[12]).toBeCloseTo(r.rincian.keanggotaan.popularitas.baik, 4)
+    const hasil = jalankanSpk(laporan.kandidat, { kuotaLolos: laporan.kuotaLolos })
+    expect(hasil.konsensus[0].kandidat.kode).toBe('A1')
+    expect(hasil.konsensus[0].kandidat.nama).toBe('Rizky Pratama')
+    expect(hasil.konsensus[0].peringkat).toBe(1)
+    expect(hasil.konsensus[0].status).toBe('Diterima')
+
+    const tersimpan: HasilTersimpan = {
+      pengaturan: buatPengaturanAwal(laporan.kuotaLolos),
+      bobotAktif: { ...BOBOT_TETAP },
+      hasil,
+      dibuatPada: Date.UTC(2026, 11, 1, 3, 0, 0),
     }
-  })
-  it('tautan non-http dibuang dari ekspor', () => {
-    const baris = t.baris.find((r) => String(r[1]).startsWith('=HYPERLINK'))
-    expect(baris?.[HEADER_HASIL.length - 1]).toBe('')
-  })
-  it('CSV: BOM, CRLF, kutip digandakan, rumus dinetralkan, baris berbaris-baru diberi kutip', () => {
-    const csv = keCsv(t)
+
+    const paket = susunEkspor(tersimpan)
+    expect(paket.sheets.map((s) => s.nama)).toEqual([
+      'Data',
+      'Bobot',
+      'SAW',
+      'WP',
+      'AHP',
+      'TOPSIS',
+      'Fuzzy',
+      'Rekap',
+    ])
+
+    const rekap = paket.sheets.find((s) => s.nama === 'Rekap')!
+    expect(rekap.baris).toHaveLength(5)
+    expect(rekap.baris[0][1]).toBe('A1')
+    expect(rekap.baris[0][16]).toBe('Diterima')
+
+    // Tulis dan baca ulang workbook 8 sheet
+    const { default: tulis } = await import('write-excel-file/node')
+    const { default: bacaSemua } = await import('read-excel-file/universal')
+    const buf = await tulis(lembarXlsx(paket) as never).toBuffer()
+    const terbaca = await bacaSemua(keBlob(buf))
+    expect(terbaca.map((s) => s.sheet)).toEqual([
+      'Data',
+      'Bobot',
+      'SAW',
+      'WP',
+      'AHP',
+      'TOPSIS',
+      'Fuzzy',
+      'Rekap',
+    ])
+
+    // CSV: BOM, CRLF, dan memuat hasil
+    const csv = keCsv(paket)
     expect(csv.charCodeAt(0)).toBe(0xfeff)
-    expect(csv).toContain('"Kedai ""B"", enak"')
-    expect(csv).toContain(`'=HYPERLINK`)
-    expect(csv).not.toMatch(/,=HYPERLINK/)
-    expect(csv).toContain('"Baris 1\nBaris 2"')
-    expect(csv).toContain('# Bobot Harga (%),35')
-    expect(csv.split('\r\n').filter((l) => l.startsWith('Peringkat,Nama'))).toHaveLength(1)
+    expect(csv).toContain('Peringkat Konsensus,Kode,Nama Kandidat')
+    expect(csv).toContain('1,A1,Rizky Pratama')
+    expect(csv).toContain('Diterima')
   })
-  it('netralkanRumus hanya mengubah awalan berbahaya', () => {
+
+  it('netralkanRumus menetralkan awalan berbahaya dan namaBerkas memakai format baru', () => {
     expect(netralkanRumus('=1+1')).toBe("'=1+1")
     expect(netralkanRumus('-5')).toBe("'-5")
-    expect(netralkanRumus('Kopi')).toBe('Kopi')
+    expect(netralkanRumus('Rizky')).toBe('Rizky')
+    expect(namaBerkas('xlsx', new Date(2026, 11, 1, 9, 5).getTime())).toBe('spk-asisten-lab-hasil-20261201-0905.xlsx')
   })
-  it('nama berkas memakai tanggal-jam lokal', () => {
-    expect(namaBerkas('csv', new Date(2026, 11, 1, 9, 5).getTime())).toBe('ridgepoint-hasil-20261201-0905.csv')
-  })
-  it('batas cetak wajar', () => { expect(BATAS_CETAK).toBeGreaterThan(0) })
 })

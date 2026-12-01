@@ -1,4 +1,5 @@
 import { useState, type HTMLAttributes, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import { Check } from 'lucide-react'
 import { cn } from '@/lib/cn'
 
@@ -43,18 +44,29 @@ export function Tabs({ tabs }: { tabs: { id: string; label: string; content: Rea
   )
 }
 
-export function Stepper({ steps, current }: { steps: string[]; current: number }) {
+export function Stepper({ steps, current, paths }: { steps: string[]; current: number; paths?: readonly string[] }) {
   return (
-    <ol className="flex items-center gap-2 text-sm" aria-label="Langkah">
-      {steps.map((s, i) => (
-        <li key={s} aria-current={i === current ? 'step' : undefined} className={cn('flex items-center gap-2', i === current ? 'font-semibold text-fg' : 'text-muted')}>
-          <span className={cn('grid size-6 place-items-center rounded-full border text-xs', i < current ? 'border-ok bg-ok text-bg' : i === current ? 'border-primary bg-primary text-on-primary' : 'border-line')}>
-            {i < current ? <Check className="size-3.5" aria-hidden /> : i + 1}
-          </span>
-          <span className="hidden sm:inline">{s}</span>
-          {i < steps.length - 1 && <span aria-hidden className="h-px w-5 bg-line sm:w-8" />}
-        </li>
-      ))}
+    <ol className="flex items-center gap-2 text-sm" aria-label="Menu">
+      {steps.map((s, i) => {
+        const inner = (
+          <>
+            <span className={cn('grid size-6 place-items-center rounded-full border text-xs', i < current ? 'border-ok bg-ok text-bg' : i === current ? 'border-primary bg-primary text-on-primary' : 'border-line')}>
+              {i < current ? <Check className="size-3.5" aria-hidden /> : i + 1}
+            </span>
+            <span className="hidden sm:inline">{s}</span>
+          </>
+        )
+        return (
+          <li key={s} aria-current={i === current ? 'step' : undefined} className={cn('flex items-center gap-2', i === current ? 'font-semibold text-fg' : 'text-muted')}>
+            {paths?.[i] ? (
+              <Link to={paths[i]} className="flex items-center gap-2 rounded-md px-1.5 py-1 transition-colors hover:text-fg">
+                {inner}
+              </Link>
+            ) : inner}
+            {i < steps.length - 1 && <span aria-hidden className="h-px w-5 bg-line sm:w-8" />}
+          </li>
+        )
+      })}
     </ol>
   )
 }

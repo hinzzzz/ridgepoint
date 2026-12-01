@@ -6,7 +6,8 @@ import { APP_NAME } from '@/lib/config'
 import { S } from '@/lib/strings'
 import { TombolTema } from './TombolTema'
 
-const STEP_BY_PATH: Record<string, number> = { '/': 0, '/preferensi': 1, '/hasil': 2 }
+const STEP_BY_PATH: Record<string, number> = { '/': 0, '/pengaturan': 1, '/hasil': 2 }
+const STEP_PATHS = ['/', '/pengaturan', '/hasil'] as const
 
 const Memuat = () => (
   <div className="grid gap-4 pt-8" aria-busy="true" role="status" aria-label="Memuat halaman">
@@ -41,7 +42,7 @@ export function AppShell() {
       <header className="no-cetak mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4">
         <Link to="/" className="font-display text-2xl font-semibold tracking-tight">{APP_NAME}</Link>
         <div className="flex items-center gap-3">
-          <nav aria-label={S.nav.langkah}><Stepper steps={S.steps} current={STEP_BY_PATH[pathname] ?? -1} /></nav>
+          <nav aria-label={S.nav.langkah}><Stepper steps={S.steps} current={STEP_BY_PATH[pathname] ?? -1} paths={STEP_PATHS} /></nav>
           <TombolTema />
         </div>
       </header>

@@ -1,9 +1,9 @@
 import { lembarTemplate } from './template'
 
-/** Membuat template .xlsx di browser lalu mengunduhnya. Pustaka dimuat malas. */
+/** Membuat template .xlsx di peramban lalu mengunduhnya. Pustaka dimuat malas. */
 export async function unduhTemplate(): Promise<void> {
   const { default: tulis } = await import('write-excel-file/browser')
-  await tulis(lembarTemplate() as never).toFile('template-ridgepoint.xlsx')
+  await tulis(lembarTemplate() as never).toFile('template-spk-asisten-lab.xlsx')
 }
 
 /** Mengambil berkas contoh dari folder public sebagai File. */

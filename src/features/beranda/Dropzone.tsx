@@ -3,13 +3,12 @@ import { Link } from 'react-router-dom'
 import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet, UploadCloud } from 'lucide-react'
 import { Badge, Button, Card, Skeleton, useToast } from '@/components/ui'
 import { useData } from '@/data/store'
+import type { GalatBaris } from '@/data/types'
 import { ambilContoh, unduhTemplate } from '@/data/unduh'
-import type { GalatBaris } from '@/data/validate'
 import { cn } from '@/lib/cn'
 import { S } from '@/lib/strings'
 
 const BATAS_TAMPIL = 200
-const rupiah = (n: number) => `Rp${new Intl.NumberFormat('id-ID').format(n)}`
 
 function DaftarMasalah({ judul, items, ringkas }: { judul: string; items: GalatBaris[]; ringkas?: string }) {
   const tampil = items.slice(0, BATAS_TAMPIL)
@@ -38,15 +37,24 @@ export function Dropzone() {
   const input = useRef<HTMLInputElement>(null)
   const [over, setOver] = useState(false)
   const toast = useToast()
-  const { status, namaBerkas, laporan, pesanGalat, muat, reset } = useData()
+  const { status, namaBerkas, laporan, kuotaLolos, pesanGalat, muat, reset } = useData()
 
   const pilih = (f: File | undefined) => { if (f) void muat(f) }
   const onDrop = (e: DragEvent) => { e.preventDefault(); setOver(false); pilih(e.dataTransfer.files[0]) }
   const template = () => unduhTemplate().catch(() => toast(S.data.templateFail, 'bad'))
   const contoh = () => ambilContoh().then(muat).catch(() => toast(S.data.sampleFail, 'bad'))
 
-  const picker = <input ref={input} type="file" accept=".xlsx" className="sr-only" aria-label={S.drop.pick} tabIndex={-1}
-    onChange={(e) => { pilih(e.target.files?.[0]); e.target.value = '' }} />
+  const picker = (
+    <input
+      ref={input}
+      type="file"
+      accept=".xlsx"
+      className="sr-only"
+      aria-label={S.drop.pick}
+      tabIndex={-1}
+      onChange={(e) => { pilih(e.target.files?.[0]); e.target.value = '' }}
+    />
+  )
 
   if (status === 'memuat') {
     return (
@@ -58,8 +66,8 @@ export function Dropzone() {
   }
 
   if (status === 'siap' && laporan) {
-    const r = laporan.rentangHarga
     const masalah = laporan.galat
+    const k = S.data.kolomTabel
     return (
       <Card className="grid gap-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -67,13 +75,51 @@ export function Dropzone() {
           <Button variant="ghost" onClick={reset}>{S.data.change}</Button>
         </div>
         <dl className="grid gap-4 sm:grid-cols-3">
-          <div><dt className="text-sm text-muted">{S.data.places}</dt><dd className="num font-display text-3xl">{laporan.places.length}</dd></div>
-          <div><dt className="text-sm text-muted">{S.data.priceRange}</dt><dd className="num text-lg font-semibold">{r ? `${rupiah(r.min)} – ${rupiah(r.maks)}` : '–'}</dd></div>
-          <div><dt className="text-sm text-muted">{S.data.problems}</dt><dd className="mt-1">{laporan.barisBermasalah > 0 ? <Badge tone="warn">{laporan.barisBermasalah} dari {laporan.totalBaris}</Badge> : <Badge tone="ok">{S.data.none}</Badge>}</dd></div>
+          <div><dt className="text-sm text-muted">{S.data.kandidatValid}</dt><dd className="num font-display text-3xl">{laporan.kandidat.length}</dd></div>
+          <div>
+            <dt className="text-sm text-muted">{S.data.kuotaLolos}</dt>
+            <dd className="num flex items-baseline gap-2 text-lg font-semibold">
+              <span className="font-display text-3xl">{kuotaLolos}</span>
+              <span className="text-xs font-normal text-muted">({laporan.sumberKuota === 'berkas' ? S.data.kuotaBerkas : S.data.kuotaBawaan})</span>
+            </dd>
+          </div>
+          <div>
+            <dt className="text-sm text-muted">{S.data.problems}</dt>
+            <dd className="mt-1">{laporan.barisBermasalah > 0 ? <Badge tone="warn">{laporan.barisBermasalah} dari {laporan.totalBaris}</Badge> : <Badge tone="ok">{S.data.none}</Badge>}</dd>
+          </div>
         </dl>
+
+        <div className="overflow-x-auto rounded-md border border-line">
+          <table className="w-full text-left text-sm">
+            <caption className="sr-only">{S.data.pratinjauJudul}</caption>
+            <thead className="bg-line/20 text-muted">
+              <tr>
+                <th className="px-3 py-2 font-medium">{k.kode}</th>
+                <th className="px-3 py-2 font-medium">{k.nama}</th>
+                <th className="px-3 py-2 text-right font-medium">{k.ipk}</th>
+                <th className="px-3 py-2 text-right font-medium">{k.tes}</th>
+                <th className="px-3 py-2 text-right font-medium">{k.micro}</th>
+                <th className="px-3 py-2 text-right font-medium">{k.sks}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {laporan.kandidat.slice(0, 10).map((item) => (
+                <tr key={item.id} className="border-t border-line">
+                  <td className="num px-3 py-2 font-semibold">{item.kode}</td>
+                  <td className="px-3 py-2">{item.nama}</td>
+                  <td className="num px-3 py-2 text-right">{item.ipk.toFixed(2).replace('.', ',')}</td>
+                  <td className="num px-3 py-2 text-right">{item.nilaiTesTeknis}</td>
+                  <td className="num px-3 py-2 text-right">{item.nilaiMicroteaching}</td>
+                  <td className="num px-3 py-2 text-right">{item.bebanSks}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
         {masalah.length > 0 && <DaftarMasalah judul={S.data.showProblems} items={masalah} ringkas={S.data.skipped} />}
         {laporan.peringatan.length > 0 && <DaftarMasalah judul={S.data.warnings} items={laporan.peringatan} />}
-        <div><Link to="/preferensi" className="inline-flex h-11 items-center justify-center rounded-md bg-primary px-5 text-sm font-semibold text-on-primary transition-colors hover:opacity-90">{S.data.next}</Link></div>
+        <div><Link to="/pengaturan" className="inline-flex h-11 items-center justify-center rounded-md bg-primary px-5 text-sm font-semibold text-on-primary transition-colors hover:opacity-90">{S.data.next}</Link></div>
       </Card>
     )
   }
