@@ -1,1 +1,1 @@
-export const APP_NAME = 'SPK Asisten Lab'
+export const APP_NAME = 'Ridgepoint'

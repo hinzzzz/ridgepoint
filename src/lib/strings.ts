@@ -49,7 +49,9 @@ export const S = {
       'A8 Putri Salsabila',
       'A9 Dimas Pratama',
     ],
-    title: 'Sistem Pendukung Keputusan Seleksi Asisten Laboratorium Komputer',
+    eyebrow: 'SISTEM PENDUKUNG KEPUTUSAN',
+    titleLines: ['Seleksi asisten lab', 'lebih akurat dan', 'Transparan.'] as const,
+    title: 'Seleksi asisten lab lebih akurat dan Transparan.',
     lead: 'Bandingkan kandidat dengan SAW, WP, AHP, TOPSIS, dan Fuzzy (Sugeno & Mamdani), lengkap dengan langkah perhitungannya.',
   },
   how: {
@@ -155,11 +157,7 @@ export const S = {
       analisis: 'Analisis',
     },
     ringkasan: {
-      top3: 'Tiga teratas konsensus',
-      tabelJudul: 'Peringkat konsensus akhir',
-      bedaUrutanJudul: 'Catatan perbedaan urutan antar metode',
-      semuaSama: 'Keenam metode menghasilkan urutan peringkat yang sama persis.',
-      bedaUrutanKet: 'Beberapa metode memberi urutan berbeda karena SAW, WP, AHP, dan TOPSIS memakai skor konversi diskrit 1–5 (serta AHP memakai bobot matriks Saaty), sedangkan Fuzzy Sugeno dan Fuzzy Mamdani memakai nilai mentah kontinu dengan 16 aturan non-linier.',
+      judul: 'Nominasi peringkat konsensus',
     },
     perbandingan: {
       tabelJudul: 'Perbandingan nilai dan peringkat keenam metode',

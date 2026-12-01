@@ -40,7 +40,15 @@ export function AppShell() {
     <ToastProvider>
       <a href="#/" onClick={lewati} className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded-md focus:bg-surface focus:p-2">{S.nav.skip}</a>
       <header className="no-cetak mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4">
-        <Link to="/" className="font-display text-2xl font-semibold tracking-tight">{APP_NAME}</Link>
+        <Link
+          to="/"
+          aria-label={APP_NAME}
+          className="group inline-flex items-baseline font-display text-[1.65rem] font-bold leading-none tracking-[-0.025em] sm:text-[1.85rem]"
+        >
+          <span className="text-fg">Ridge</span>
+          <span className="text-[var(--sky-700)] transition-colors duration-150 group-hover:text-accent">point</span>
+          <span aria-hidden className="ml-1 inline-block size-1.5 rounded-full bg-accent" />
+        </Link>
         <div className="flex items-center gap-3">
           <nav aria-label={S.nav.langkah}><Stepper steps={S.steps} current={STEP_BY_PATH[pathname] ?? -1} paths={STEP_PATHS} /></nav>
           <TombolTema />

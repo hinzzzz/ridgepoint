@@ -106,6 +106,7 @@ export const PASANGAN: Pasangan[] = [
   { nama: 'Teks isi di kartu', depan: '--fg', belakang: '--surface', jenis: 'teks' },
   { nama: 'Teks sekunder di latar halaman', depan: '--muted', belakang: '--bg', jenis: 'teks' },
   { nama: 'Teks sekunder di kartu', depan: '--muted', belakang: '--surface', jenis: 'teks' },
+  { nama: 'Teks brand aksen di latar halaman', depan: '--sky-700', belakang: '--bg', jenis: 'teks' },
   { nama: 'Tombol utama (teks)', depan: '--on-primary', belakang: '--primary', jenis: 'teks' },
   { nama: 'Status OK (teks) di kartu', depan: '--ok', belakang: '--surface', jenis: 'teks' },
   { nama: 'Status peringatan (teks) di kartu', depan: '--warn', belakang: '--surface', jenis: 'teks' },
