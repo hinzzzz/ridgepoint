@@ -1,7 +1,6 @@
-import fs from 'node:fs'
-import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { bacaXlsx } from '@/data/parseXlsx'
+import { muatBlobSpkFinal } from '@/data/spkFinalFixture'
 import { BOBOT_TETAP } from '@/lib/kriteria'
 import { hitungKonsensus, jalankanSpk } from './konsensus'
 import { KANDIDAT_ACUAN, buatKandidat } from './testutil'
@@ -22,10 +21,7 @@ describe('konsensus & pipeline jalankanSpk', () => {
   })
 
   it('integrasi langsung dari SPK_FINAL.xlsx menghasilkan 5 kandidat dan hanya A1 diterima', async () => {
-    const fixture = path.resolve(import.meta.dirname, '../data/__fixtures__/SPK_FINAL.xlsx')
-    const buf = fs.readFileSync(fixture)
-    const blob = new Blob([Uint8Array.from(buf)])
-    const laporan = await bacaXlsx(blob)
+    const laporan = await bacaXlsx(await muatBlobSpkFinal())
     expect(laporan.fatal).toBeNull()
 
     const res = jalankanSpk(laporan.kandidat, { kuotaLolos: laporan.kuotaLolos })

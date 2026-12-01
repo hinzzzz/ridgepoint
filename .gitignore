@@ -17,9 +17,10 @@ yarn-debug.log*
 yarn-error.log*
 *.log
 
-# berkas Excel buatan sendiri tidak ikut repo, kecuali data contoh aplikasi
+# berkas Excel buatan sendiri tidak ikut repo, kecuali data contoh aplikasi dan fixture uji
 *.xlsx
 !public/contoh-data.xlsx
+!src/data/__fixtures__/SPK_FINAL.xlsx
 ~$*.xlsx
 
 # berkas sementara pengujian

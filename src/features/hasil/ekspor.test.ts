@@ -1,8 +1,7 @@
-import fs from 'node:fs'
-import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { buatPengaturanAwal, type HasilTersimpan } from '@/data/hasil'
 import { bacaXlsx } from '@/data/parseXlsx'
+import { muatBlobSpkFinal } from '@/data/spkFinalFixture'
 import { jalankanSpk } from '@/engine'
 import { BOBOT_TETAP } from '@/lib/kriteria'
 import { keCsv, namaBerkas, netralkanRumus, susunEkspor } from './ekspor'
@@ -13,8 +12,7 @@ const keBlob = (b: Uint8Array | ArrayBuffer): Blob =>
 
 describe('ekspor & alur unggah SPK_FINAL.xlsx', () => {
   it('alur penuh SPK_FINAL.xlsx -> jalankanSpk -> ekspor CSV & 8 sheet Excel (Data, Bobot, SAW, WP, AHP, TOPSIS, Fuzzy, Rekap)', async () => {
-    const fixture = path.resolve(import.meta.dirname, '../../data/__fixtures__/SPK_FINAL.xlsx')
-    const laporan = await bacaXlsx(keBlob(fs.readFileSync(fixture)))
+    const laporan = await bacaXlsx(await muatBlobSpkFinal())
     expect(laporan.fatal).toBeNull()
     expect(laporan.kandidat).toHaveLength(5)
     expect(laporan.kuotaLolos).toBe(1)

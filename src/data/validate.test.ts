@@ -1,9 +1,9 @@
 import fs from 'node:fs'
-import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { KOLOM_TEMPLATE, KOLOM_WAJIB } from './columns'
 import { barisContoh, KANDIDAT_CONTOH } from './contoh'
 import { bacaXlsx } from './parseXlsx'
+import { muatBlobSpkFinal } from './spkFinalFixture'
 import { BARIS_CONTOH_TEMPLATE, lembarData, lembarPetunjuk, lembarTemplate } from './template'
 import { validasiTabel, type Sel } from './validate'
 
@@ -108,8 +108,7 @@ describe('validasiTabel', () => {
 
 describe('berkas .xlsx nyata (tulis -> baca & SPK_FINAL.xlsx)', () => {
   it('membaca SPK_FINAL.xlsx menjadi 5 kandidat + kuota 1 tanpa pesan "Kolom wajib tidak ditemukan"', async () => {
-    const fixture = path.resolve(import.meta.dirname, '__fixtures__/SPK_FINAL.xlsx')
-    const r = await bacaXlsx(keBlob(fs.readFileSync(fixture)))
+    const r = await bacaXlsx(await muatBlobSpkFinal())
     expect(r.fatal).toBeNull()
     expect(r.fatal ?? '').not.toMatch(/Kolom wajib tidak ditemukan/i)
     expect(r.formatSumber).toBe('workbook')
