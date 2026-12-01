@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ridgepoint – Rekomendasi tempat dengan Fuzzy Tsukamoto</title>
+    <meta name="description" content="Ridgepoint: unggah data tempat (.xlsx), atur preferensi harga, jarak, jam, dan popularitas, lalu dapatkan peringkat rekomendasi dengan perhitungan Fuzzy Tsukamoto yang bisa ditelusuri. Data diproses di peramban." />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f1f1f0" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#091d36" media="(prefers-color-scheme: dark)" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Ridgepoint – Rekomendasi tempat" />
+    <meta property="og:description" content="Peringkat tempat berdasarkan preferensimu dengan Fuzzy Tsukamoto. Semua perhitungan terlihat dan data tetap di peramban." />
+    <meta property="og:locale" content="id_ID" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <!-- Terapkan tema pilihan manual sebelum cat pertama agar tidak berkedip. Kunci dan nilai: lihat src/lib/tema.ts -->
+    <script>
+      try {
+        var t = localStorage.getItem('ridgepoint:tema');
+        if (t === 'terang' || t === 'gelap') document.documentElement.setAttribute('data-theme', t === 'gelap' ? 'dark' : 'light');
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <noscript>Ridgepoint membutuhkan JavaScript untuk berjalan.</noscript>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
