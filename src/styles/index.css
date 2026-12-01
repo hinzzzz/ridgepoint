@@ -55,6 +55,10 @@ body { background: var(--bg); color: var(--fg); font-family: var(--font-sans); l
 @keyframes shimmer { to { background-position: -200% 0; } }
 
 html, body { overflow-x: clip; }
+@keyframes geser-a { from { transform: translateX(-80px); } to { transform: translateX(80px); } }
+@keyframes geser-b { from { transform: translateX(90px); } to { transform: translateX(-90px); } }
+.efek-a { animation: geser-a 45s ease-in-out infinite alternate; }
+.efek-b { animation: geser-b 60s ease-in-out infinite alternate; }
 
 /* Halaman Hasil */
 @keyframes tab-masuk { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
