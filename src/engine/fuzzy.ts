@@ -1,7 +1,15 @@
 import type { Kandidat } from '@/data/types'
 import type { KodeKriteria } from '@/lib/kriteria'
 import { KODE_KRITERIA, normalisasiBobot, urutkanPeringkat } from './bobot'
-import type { BobotKriteria, HasilPeringkat } from './types'
+import {
+  MODEL_MAMDANI_DEFAULT,
+  hitungKeanggotaan,
+  validasiModelMamdani,
+  type KondisiRule,
+  type ModelMamdani,
+  type OperatorRule,
+} from './mamdaniModel'
+import type { BobotKriteria, HasilPeringkat, NilaiKriteria } from './types'
 
 export type StatusHimpunan = 'BAIK' | 'BURUK'
 export type KategoriMamdani = 'RENDAH' | 'SEDANG' | 'TINGGI'
@@ -45,6 +53,31 @@ export interface TitikKurva {
   mu: number
 }
 
+export interface DerajatHimpunanMamdani {
+  himpunanId: string
+  label: string
+  mu: number
+}
+
+export interface DerajatKriteriaMamdani {
+  nilaiMentah: number
+  nilaiTerjepit: number
+  himpunan: Record<string, number>
+  daftar: DerajatHimpunanMamdani[]
+}
+
+export type DerajatMamdani = Record<KodeKriteria, DerajatKriteriaMamdani>
+
+export interface AturanMamdaniAktif {
+  id: string
+  kode: string
+  operator: OperatorRule
+  kondisi: KondisiRule[]
+  outputId: string
+  outputLabel: string
+  alpha: number
+}
+
 export interface RincianMamdani {
   kandidat: Kandidat
   derajat: DerajatKandidat
@@ -54,6 +87,10 @@ export interface RincianMamdani {
   momenAgregat: number
   netral: boolean
   skor: number
+  derajatMamdani?: DerajatMamdani
+  aturanAktif?: AturanMamdaniAktif[]
+  label?: string
+  confidence?: number
 }
 
 export interface HasilMamdani {
@@ -190,14 +227,138 @@ export function hitungSugeno(kandidat: readonly Kandidat[], bobotMasukan?: Parti
   return { bobot, pakaiBobotDefault: pakaiDefault, rincian, hasil }
 }
 
-/** Menghitung metode Fuzzy Mamdani (implikasi min, agregasi max, centroid) untuk daftar kandidat (nilai mentah). */
-export function hitungMamdani(kandidat: readonly Kandidat[], bobotMasukan?: Partial<BobotKriteria>): HasilMamdani {
+/** Menjalankan inferensi Fuzzy Mamdani (3 level, 81 aturan / model kustom) untuk satu vektor nilai mentah. */
+export function inferensiMamdaniNilai(
+  nilai: NilaiKriteria,
+  modelMasukan?: ModelMamdani,
+): {
+  derajatMamdani: DerajatMamdani
+  aturanAktif: AturanMamdaniAktif[]
+  kurvaAgregat: TitikKurva[]
+  luasAgregat: number
+  momenAgregat: number
+  netral: boolean
+  skor: number
+  label: string
+  confidence: number
+} {
+  const model =
+    modelMasukan && validasiModelMamdani(modelMasukan).valid ? modelMasukan : MODEL_MAMDANI_DEFAULT
+
+  const derajatMamdani = {} as DerajatMamdani
+  for (const kr of model.input) {
+    const nilaiMentah = nilai[kr.kode]
+    const finit = Number.isFinite(nilaiMentah)
+    const nilaiTerjepit = finit ? Math.min(kr.maks, Math.max(kr.min, nilaiMentah)) : kr.min
+    const himpunan: Record<string, number> = {}
+    const daftar: DerajatHimpunanMamdani[] = []
+    for (const h of kr.himpunan) {
+      const mu = finit ? hitungKeanggotaan(h, nilaiTerjepit) : 0
+      himpunan[h.id] = mu
+      daftar.push({ himpunanId: h.id, label: h.label, mu })
+    }
+    derajatMamdani[kr.kode] = { nilaiMentah, nilaiTerjepit, himpunan, daftar }
+  }
+
+  const petaOutput = new Map(model.output.himpunan.map((h) => [h.id, h]))
+  const aturanAktif: AturanMamdaniAktif[] = []
+
+  for (const r of model.rule) {
+    if (!r.aktif || r.kondisi.length === 0) continue
+    let alpha = r.operator === 'AND' ? 1 : 0
+    for (const knd of r.kondisi) {
+      const mu = derajatMamdani[knd.kriteria]?.himpunan[knd.himpunanId] ?? 0
+      alpha = r.operator === 'AND' ? Math.min(alpha, mu) : Math.max(alpha, mu)
+    }
+    if (alpha > 0) {
+      const out = petaOutput.get(r.outputId)
+      if (!out) continue
+      aturanAktif.push({
+        id: r.id,
+        kode: r.kode,
+        operator: r.operator,
+        kondisi: r.kondisi,
+        outputId: r.outputId,
+        outputLabel: out.label,
+        alpha,
+      })
+    }
+  }
+
+  const kurvaAgregat: TitikKurva[] = []
+  let luasAgregat = 0
+  let momenAgregat = 0
+  for (let x = 0; x <= 100; x++) {
+    let mu = 0
+    for (const a of aturanAktif) {
+      const out = petaOutput.get(a.outputId)!
+      const imp = Math.min(a.alpha, hitungKeanggotaan(out, x))
+      if (imp > mu) mu = imp
+    }
+    kurvaAgregat.push({ x, mu })
+    luasAgregat += mu
+    momenAgregat += x * mu
+  }
+
+  const netral = luasAgregat === 0
+  const skor = netral ? SKOR_NETRAL : momenAgregat / luasAgregat
+
+  let labelTerbaik = model.output.himpunan[0]?.label ?? ''
+  let muTerbaik = -1
+  for (const h of model.output.himpunan) {
+    const mu = hitungKeanggotaan(h, skor)
+    if (mu > muTerbaik) {
+      muTerbaik = mu
+      labelTerbaik = h.label
+    }
+  }
+  const confidence = netral ? 0 : Math.max(0, muTerbaik)
+
+  return {
+    derajatMamdani,
+    aturanAktif,
+    kurvaAgregat,
+    luasAgregat,
+    momenAgregat,
+    netral,
+    skor,
+    label: labelTerbaik,
+    confidence,
+  }
+}
+
+/** Menghitung metode Fuzzy Mamdani (model 3-level, implikasi min, agregasi max, centroid) untuk daftar kandidat. */
+export function hitungMamdani(
+  kandidat: readonly Kandidat[],
+  bobotMasukan?: Partial<BobotKriteria>,
+  modelMasukan?: ModelMamdani,
+): HasilMamdani {
   const { bobot, pakaiDefault } = normalisasiBobot(bobotMasukan)
   const rincian: RincianMamdani[] = kandidat.map((k) => {
     const derajat = fuzzifikasiKandidat(k)
-    const aturan = evaluasiAturanFuzzy(derajat, bobot)
-    const defuz = defuzzifikasiMamdani(aturan)
-    return { kandidat: k, derajat, aturan, ...defuz }
+    const inf = inferensiMamdaniNilai(
+      {
+        C1: k.ipk,
+        C2: k.nilaiTesTeknis,
+        C3: k.nilaiMicroteaching,
+        C4: k.bebanSks,
+      },
+      modelMasukan,
+    )
+    return {
+      kandidat: k,
+      derajat,
+      aturan: [],
+      kurvaAgregat: inf.kurvaAgregat,
+      luasAgregat: inf.luasAgregat,
+      momenAgregat: inf.momenAgregat,
+      netral: inf.netral,
+      skor: inf.skor,
+      derajatMamdani: inf.derajatMamdani,
+      aturanAktif: inf.aturanAktif,
+      label: inf.label,
+      confidence: inf.confidence,
+    }
   })
   const hasil = urutkanPeringkat(rincian.map((r) => ({ kandidat: r.kandidat, nilai: r.skor })))
   return { bobot, pakaiBobotDefault: pakaiDefault, rincian, hasil }

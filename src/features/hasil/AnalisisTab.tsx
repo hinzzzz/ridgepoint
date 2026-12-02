@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { RotateCcw } from 'lucide-react'
 import { Badge, Button, Card, Slider } from '@/components/ui'
 import type { HasilTersimpan } from '@/data/hasil'
+import { useData } from '@/data/store'
 import type { Kandidat } from '@/data/types'
 import { KODE_KRITERIA, jalankanSpk, type BobotKriteria } from '@/engine'
 import { KRITERIA } from '@/lib/kriteria'
@@ -25,6 +26,7 @@ export function AnalisisTab({
   kandidat: readonly Kandidat[]
   tersimpan: HasilTersimpan
 }) {
+  const { modelMamdani } = useData()
   const bobotAwalPersen = useMemo<BobotKriteria>(
     () => desimalKePersen(tersimpan.bobotAktif),
     [tersimpan.bobotAktif],
@@ -37,8 +39,9 @@ export function AnalisisTab({
         bobot: persenKeDesimal(bobotUji),
         matriksAhp: tersimpan.pengaturan.matriksAhp,
         kuotaLolos: tersimpan.hasil.kuotaLolos,
+        modelMamdani,
       }),
-    [kandidat, bobotUji, tersimpan.pengaturan.matriksAhp, tersimpan.hasil.kuotaLolos],
+    [kandidat, bobotUji, tersimpan.pengaturan.matriksAhp, tersimpan.hasil.kuotaLolos, modelMamdani],
   )
 
   const perubahan = useMemo(
@@ -55,8 +58,9 @@ export function AnalisisTab({
         tersimpan.hasil.kuotaLolos,
         tersimpan.hasil.konsensus,
         10,
+        modelMamdani,
       ),
-    [kandidat, bobotAwalPersen, tersimpan.pengaturan.matriksAhp, tersimpan.hasil.kuotaLolos, tersimpan.hasil.konsensus],
+    [kandidat, bobotAwalPersen, tersimpan.pengaturan.matriksAhp, tersimpan.hasil.kuotaLolos, tersimpan.hasil.konsensus, modelMamdani],
   )
 
   return (

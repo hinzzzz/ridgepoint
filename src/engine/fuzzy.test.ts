@@ -83,15 +83,15 @@ describe('Sugeno & Mamdani – data acuan A1..A5', () => {
     expect(Math.abs(m.A5 - 60.32)).toBeLessThan(TOL_FUZZY)
   })
 
-  it('Mamdani: skor 67.09, 63.01, 58.23, 55.75, 54.03, urutan A1..A5, dan 101 titik kurva agregat', () => {
+  it('Mamdani: skor 89.74, 81.52, 73.88, 71.64, 55.01, urutan A1..A5, dan 101 titik kurva agregat', () => {
     const res = hitungMamdani(KANDIDAT_ACUAN)
     expect(res.hasil.map((h) => h.kandidat.kode)).toEqual(['A1', 'A2', 'A3', 'A4', 'A5'])
     const m = Object.fromEntries(res.hasil.map((h) => [h.kandidat.kode, h.nilai]))
-    expect(Math.abs(m.A1 - 67.09)).toBeLessThan(TOL_FUZZY)
-    expect(Math.abs(m.A2 - 63.01)).toBeLessThan(TOL_FUZZY)
-    expect(Math.abs(m.A3 - 58.23)).toBeLessThan(TOL_FUZZY)
-    expect(Math.abs(m.A4 - 55.75)).toBeLessThan(TOL_FUZZY)
-    expect(Math.abs(m.A5 - 54.03)).toBeLessThan(TOL_FUZZY)
+    expect(Math.abs(m.A1 - 89.74)).toBeLessThan(TOL_FUZZY)
+    expect(Math.abs(m.A2 - 81.52)).toBeLessThan(TOL_FUZZY)
+    expect(Math.abs(m.A3 - 73.88)).toBeLessThan(TOL_FUZZY)
+    expect(Math.abs(m.A4 - 71.64)).toBeLessThan(TOL_FUZZY)
+    expect(Math.abs(m.A5 - 55.01)).toBeLessThan(TOL_FUZZY)
 
     for (const r of res.rincian) {
       expect(r.kurvaAgregat).toHaveLength(101)

@@ -1,7 +1,14 @@
 import type { HasilTersimpan } from '@/data/hasil'
-import { KODE_KRITERIA } from '@/engine'
+import {
+  KODE_KRITERIA,
+  MODEL_MAMDANI_DEFAULT,
+  type HimpunanFuzzy,
+  type ModelMamdani,
+  type RincianMamdani,
+} from '@/engine'
 import { APP_NAME } from '@/lib/config'
 import { KRITERIA } from '@/lib/kriteria'
+import { formatTeksRule } from '../pengaturan/ruleStudio'
 
 export type SelEkspor = string | number
 
@@ -14,6 +21,133 @@ export interface SheetDataEkspor {
 export interface PaketEkspor {
   metadata: [string, SelEkspor][]
   sheets: SheetDataEkspor[]
+  fuzzyTambahan?: SelEkspor[][]
+}
+
+const JUMLAH_KOLOM_FUZZY = 10
+const padFuzzy = (sel: SelEkspor[]): SelEkspor[] => {
+  const out = sel.slice(0, JUMLAH_KOLOM_FUZZY)
+  while (out.length < JUMLAH_KOLOM_FUZZY) out.push('')
+  return out
+}
+
+export function formatParamHimpunan(h: HimpunanFuzzy): string {
+  const bagian = [`a=${h.a}`, `b=${h.b}`]
+  if (typeof h.c === 'number') bagian.push(`c=${h.c}`)
+  if (typeof h.d === 'number') bagian.push(`d=${h.d}`)
+  return bagian.join(', ')
+}
+
+export function formatDerajatMamdaniKriteria(
+  r: RincianMamdani,
+  kode: (typeof KODE_KRITERIA)[number],
+): string {
+  const daftar = r.derajatMamdani?.[kode]?.daftar
+  if (!daftar || daftar.length === 0) return '–'
+  return daftar.map((d) => `${d.label}=${bulat(d.mu, 4)}`).join('; ')
+}
+
+export function formatRuleAktifKandidat(r: RincianMamdani): string {
+  if (r.netral || !r.aturanAktif || r.aturanAktif.length === 0) {
+    return 'Tidak ada rule aktif (netral 50)'
+  }
+  return [...r.aturanAktif]
+    .sort((a, b) => b.alpha - a.alpha || a.kode.localeCompare(b.kode, 'id'))
+    .map((a) => `${a.kode}(${bulat(a.alpha, 4)})`)
+    .join('; ')
+}
+
+function susunBagianModelMamdani(
+  model: ModelMamdani,
+  konsensus: HasilTersimpan['hasil']['konsensus'],
+  mamMap: Map<number, RincianMamdani>,
+): SelEkspor[][] {
+  const baris: SelEkspor[][] = []
+  const ruleAktifModel = model.rule.filter((r) => r.aktif)
+
+  baris.push(padFuzzy([]))
+  baris.push(padFuzzy(['Model Fuzzy Mamdani – Himpunan & Parameter']))
+  baris.push(padFuzzy(['Variabel', 'Domain', 'Himpunan', 'Tipe', 'a', 'b', 'c', 'd']))
+
+  for (const kr of model.input) {
+    for (const h of kr.himpunan) {
+      baris.push(
+        padFuzzy([
+          `${kr.kode} ${kr.nama ?? kr.kode}`,
+          `${kr.min}–${kr.maks}`,
+          h.label,
+          h.tipe,
+          h.a,
+          h.b,
+          typeof h.c === 'number' ? h.c : '–',
+          typeof h.d === 'number' ? h.d : '–',
+        ]),
+      )
+    }
+  }
+  for (const h of model.output.himpunan) {
+    baris.push(
+      padFuzzy([
+        `Output ${model.output.nama ?? 'Kelayakan'}`,
+        `${model.output.min}–${model.output.maks}`,
+        h.label,
+        h.tipe,
+        h.a,
+        h.b,
+        typeof h.c === 'number' ? h.c : '–',
+        typeof h.d === 'number' ? h.d : '–',
+      ]),
+    )
+  }
+
+  baris.push(padFuzzy([]))
+  baris.push(
+    padFuzzy([
+      'Model Fuzzy Mamdani – Daftar Rule Aktif',
+      `${ruleAktifModel.length} dari ${model.rule.length} rule aktif`,
+    ]),
+  )
+  baris.push(padFuzzy(['Kode', 'Operator', 'Kondisi (IF)', 'Output (THEN)', 'Status']))
+  for (const r of ruleAktifModel) {
+    const teks = formatTeksRule(r, model)
+    baris.push(padFuzzy([r.kode, r.operator, teks.antecedent, teks.outputLabel, 'Aktif']))
+  }
+
+  baris.push(padFuzzy([]))
+  baris.push(padFuzzy(['Rincian Mamdani per Kandidat']))
+  baris.push(
+    padFuzzy([
+      'Kode',
+      'Nama Kandidat',
+      'μ C1 (IPK)',
+      'μ C2 (Tes Teknis)',
+      'μ C3 (Microteaching)',
+      'μ C4 (Beban SKS)',
+      'Rule Aktif (α > 0)',
+      'Skor Mamdani',
+      'Label Keluaran',
+      'Confidence',
+    ]),
+  )
+  for (const b of konsensus) {
+    const m = mamMap.get(b.kandidat.id)!
+    baris.push(
+      padFuzzy([
+        b.kandidat.kode,
+        b.kandidat.nama,
+        formatDerajatMamdaniKriteria(m, 'C1'),
+        formatDerajatMamdaniKriteria(m, 'C2'),
+        formatDerajatMamdaniKriteria(m, 'C3'),
+        formatDerajatMamdaniKriteria(m, 'C4'),
+        formatRuleAktifKandidat(m),
+        bulat(m.skor, 2),
+        m.label ?? '–',
+        m.confidence !== undefined ? bulat(m.confidence, 4) : 0,
+      ]),
+    )
+  }
+
+  return baris
 }
 
 const bulat = (n: number, digit = 6): number => {
@@ -170,6 +304,8 @@ export function susunEkspor(tersimpan: HasilTersimpan): PaketEkspor {
 
   const sugMap = new Map(sugeno.rincian.map((r) => [r.kandidat.id, r]))
   const mamMap = new Map(mamdani.rincian.map((r) => [r.kandidat.id, r]))
+  const modelMamdani = pengaturan.modelMamdani ?? MODEL_MAMDANI_DEFAULT
+  const fuzzyTambahan = susunBagianModelMamdani(modelMamdani, konsensus, mamMap)
   const sheetFuzzy: SheetDataEkspor = {
     nama: 'Fuzzy',
     header: [
@@ -184,19 +320,22 @@ export function susunEkspor(tersimpan: HasilTersimpan): PaketEkspor {
       'Skor Mamdani (0-100)',
       'Peringkat Mamdani',
     ],
-    baris: konsensus.map((b) => {
-      const s = sugMap.get(b.kandidat.id)!
-      const m = mamMap.get(b.kandidat.id)!
-      return [
-        b.kandidat.kode,
-        b.kandidat.nama,
-        ...KODE_KRITERIA.map((k) => bulat(s.derajat[k].baik, 4)),
-        bulat(s.skor, 2),
-        b.metode.sugeno.peringkat,
-        bulat(m.skor, 2),
-        b.metode.mamdani.peringkat,
-      ]
-    }),
+    baris: [
+      ...konsensus.map((b) => {
+        const s = sugMap.get(b.kandidat.id)!
+        const m = mamMap.get(b.kandidat.id)!
+        return [
+          b.kandidat.kode,
+          b.kandidat.nama,
+          ...KODE_KRITERIA.map((k) => bulat(s.derajat[k].baik, 4)),
+          bulat(s.skor, 2),
+          b.metode.sugeno.peringkat,
+          bulat(m.skor, 2),
+          b.metode.mamdani.peringkat,
+        ]
+      }),
+      ...fuzzyTambahan,
+    ],
   }
 
   const sheetRekap: SheetDataEkspor = {
@@ -244,6 +383,7 @@ export function susunEkspor(tersimpan: HasilTersimpan): PaketEkspor {
   return {
     metadata,
     sheets: [sheetData, sheetBobot, sheetSaw, sheetWp, sheetAhp, sheetTopsis, sheetFuzzy, sheetRekap],
+    fuzzyTambahan,
   }
 }
 
@@ -254,6 +394,15 @@ export function keCsv(paket: PaketEkspor): string {
   baris.push('')
   baris.push(rekap.header.map(selCsv).join(','))
   for (const r of rekap.baris) baris.push(r.map(selCsv).join(','))
+  if (paket.fuzzyTambahan && paket.fuzzyTambahan.length > 0) {
+    baris.push('')
+    baris.push('# Ringkasan Model & Rincian Fuzzy Mamdani')
+    for (const r of paket.fuzzyTambahan) {
+      const terisi = [...r]
+      while (terisi.length > 0 && terisi[terisi.length - 1] === '') terisi.pop()
+      baris.push(terisi.map(selCsv).join(','))
+    }
+  }
   return `\uFEFF${baris.join('\r\n')}\r\n`
 }
 

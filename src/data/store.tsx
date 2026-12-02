@@ -1,7 +1,22 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import {
+  buatModelMamdaniDefault,
+  salinModelMamdani,
+  validasiModelMamdani,
+  type ModelMamdani,
+} from '@/engine/mamdaniModel'
 import { KUOTA_DEFAULT } from '@/lib/kriteria'
 import { bacaXlsx, UKURAN_MAKS } from './parseXlsx'
-import { bacaRekaman, hapusRekaman, simpanRekaman, type InfoRekaman, type RekamanData } from './simpanLokal'
+import {
+  bacaModelMamdani,
+  bacaRekaman,
+  hapusModelMamdani,
+  hapusRekaman,
+  simpanModelMamdani,
+  simpanRekaman,
+  type InfoRekaman,
+  type RekamanData,
+} from './simpanLokal'
 import type { Kandidat, LaporanData } from './types'
 
 export type StatusData = 'kosong' | 'memuat' | 'siap' | 'galat'
@@ -28,6 +43,12 @@ export interface DataStore extends DataState {
   pulihkan: () => Promise<boolean>
   /** Menghapus data tersimpan dari peramban. */
   hapusTersimpan: () => Promise<boolean>
+  /** Model Fuzzy Mamdani aktif (tersimpan di penyimpanan lokal atau bawaan). */
+  modelMamdani: ModelMamdani
+  /** Memvalidasi dan menyimpan ModelMamdani ke penyimpanan lokal. */
+  simpanModelMamdaniAktif: (model: ModelMamdani) => Promise<boolean>
+  /** Mengembalikan ModelMamdani ke model bawaan dan menghapus rekaman kustom. */
+  pulihkanModelMamdani: () => Promise<boolean>
 }
 
 const AWAL: DataState = { status: 'kosong', namaBerkas: null, laporan: null, kuotaLolos: KUOTA_DEFAULT, pesanGalat: null }
@@ -37,9 +58,13 @@ const Ctx = createContext<DataStore | null>(null)
 export function DataProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<DataState>(AWAL)
   const [rekaman, setRekaman] = useState<RekamanData | null>(null)
+  const [modelMamdani, setModelMamdani] = useState<ModelMamdani>(() => buatModelMamdaniDefault())
 
   // Cek sekali saat aplikasi dibuka; tidak memulihkan otomatis (komputer bersama), hanya menawarkan.
-  useEffect(() => { void bacaRekaman().then(setRekaman) }, [])
+  useEffect(() => {
+    void bacaRekaman().then(setRekaman)
+    void bacaModelMamdani().then(setModelMamdani)
+  }, [])
 
   const muat = useCallback(async (file: File) => {
     const nama = file.name
@@ -98,14 +123,49 @@ export function DataProvider({ children }: { children: ReactNode }) {
     return ok
   }, [])
 
+  const simpanModelMamdaniAktif = useCallback(async (model: ModelMamdani) => {
+    if (!validasiModelMamdani(model).valid) return false
+    const salinan = salinModelMamdani(model)
+    setModelMamdani(salinan)
+    return simpanModelMamdani(salinan)
+  }, [])
+
+  const pulihkanModelMamdani = useCallback(async () => {
+    setModelMamdani(buatModelMamdaniDefault())
+    return hapusModelMamdani()
+  }, [])
+
   const tersimpan = useMemo<InfoRekaman | null>(
     () => (rekaman ? { nama: rekaman.nama, jumlah: rekaman.kandidat.length, kuotaLolos: rekaman.kuotaLolos, disimpanPada: rekaman.disimpanPada } : null),
     [rekaman],
   )
 
   const value = useMemo<DataStore>(
-    () => ({ ...state, kandidat: state.laporan?.kandidat ?? TANPA_KANDIDAT, ubahKuota, muat, reset, tersimpan, pulihkan, hapusTersimpan }),
-    [state, ubahKuota, muat, reset, tersimpan, pulihkan, hapusTersimpan],
+    () => ({
+      ...state,
+      kandidat: state.laporan?.kandidat ?? TANPA_KANDIDAT,
+      ubahKuota,
+      muat,
+      reset,
+      tersimpan,
+      pulihkan,
+      hapusTersimpan,
+      modelMamdani,
+      simpanModelMamdaniAktif,
+      pulihkanModelMamdani,
+    }),
+    [
+      state,
+      ubahKuota,
+      muat,
+      reset,
+      tersimpan,
+      pulihkan,
+      hapusTersimpan,
+      modelMamdani,
+      simpanModelMamdaniAktif,
+      pulihkanModelMamdani,
+    ],
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

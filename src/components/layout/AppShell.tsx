@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef, useState, type MouseEvent } from 'react'
+import { Suspense, useEffect, useRef, type MouseEvent } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { Skeleton, Stepper, ToastProvider } from '@/components/ui'
@@ -19,14 +19,6 @@ export function AppShell() {
   const { pathname } = useLocation()
   const utama = useRef<HTMLElement>(null)
   const pertama = useRef(true)
-  const [tergulir, setTergulir] = useState(false)
-
-  useEffect(() => {
-    const cekScroll = () => setTergulir(window.scrollY > 0)
-    cekScroll()
-    window.addEventListener('scroll', cekScroll, { passive: true })
-    return () => window.removeEventListener('scroll', cekScroll)
-  }, [])
 
   // Pindah halaman di SPA: perbarui judul dan pindahkan fokus ke konten agar pembaca layar/keyboard tidak tertinggal di tautan lama.
   useEffect(() => {
@@ -47,25 +39,11 @@ export function AppShell() {
   return (
     <ToastProvider>
       <a href="#/" onClick={lewati} className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded-md focus:bg-surface focus:p-2">{S.nav.skip}</a>
-      <header
-        className={`no-cetak sticky top-0 z-50 border-b transition-all duration-200 ${
-          tergulir ? 'border-line/60 bg-bg/80 backdrop-blur-md' : 'border-transparent bg-transparent'
-        }`}
-      >
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4">
-          <Link
-            to="/"
-            aria-label={APP_NAME}
-            className="group inline-flex items-baseline font-display text-[1.65rem] font-bold leading-none tracking-[-0.025em] sm:text-[1.85rem]"
-          >
-            <span className="text-fg">Ridge</span>
-            <span className="text-[var(--sky-700)] transition-colors duration-150 group-hover:text-accent">point</span>
-            <span aria-hidden className="ml-1 inline-block size-1.5 rounded-full bg-accent" />
-          </Link>
-          <div className="flex items-center gap-3">
-            <nav aria-label={S.nav.langkah}><Stepper steps={S.steps} current={STEP_BY_PATH[pathname] ?? -1} paths={STEP_PATHS} /></nav>
-            <TombolTema />
-          </div>
+      <header className="no-cetak mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4">
+        <Link to="/" className="font-display text-2xl font-semibold tracking-tight">{APP_NAME}</Link>
+        <div className="flex items-center gap-3">
+          <nav aria-label={S.nav.langkah}><Stepper steps={S.steps} current={STEP_BY_PATH[pathname] ?? -1} paths={STEP_PATHS} /></nav>
+          <TombolTema />
         </div>
       </header>
       <main id="konten" ref={utama} tabIndex={-1} className="mx-auto max-w-6xl px-5 pb-20 outline-none">

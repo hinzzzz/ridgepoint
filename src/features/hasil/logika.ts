@@ -7,6 +7,7 @@ import {
   type HasilSpk,
   type IdMetode,
   type MatriksAhp,
+  type ModelMamdani,
 } from '@/engine'
 import { persenKeDesimal, ubahBobotPersen } from '../pengaturan/bobot'
 
@@ -94,6 +95,7 @@ export function ujiSensitivitas(
   kuotaLolos: number,
   awal: readonly BarisKonsensus[],
   delta = 10,
+  modelMamdani?: ModelMamdani,
 ): RingkasanSensitivitas {
   const urutanAwal = awal.map((b) => b.kandidat.kode)
   const dilihat = new Set<string>([JSON.stringify(bobotAwalPersen)])
@@ -109,6 +111,7 @@ export function ujiSensitivitas(
         bobot: persenKeDesimal(baruPersen),
         matriksAhp,
         kuotaLolos,
+        modelMamdani,
       })
       const urutanKode = h.konsensus.map((b) => b.kandidat.kode)
       const samaDenganAwal =

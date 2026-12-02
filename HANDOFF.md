@@ -1,63 +1,70 @@
-# HANDOFF – SPK Asisten Lab (FINAL)
+# HANDOFF – SPK Asisten Lab
 
-## Tahap yang Selesai
+## Pembaruan Model Fuzzy Mamdani (Model 3-Level Editable ala Fuzion)
 
-**Tahap 3 dari 3 (FINAL – Selesai)**: Pembangunan antarmuka **Pengaturan** dan **Hasil** (5 tab lengkap), ekspor **CSV**, **Excel 8 sheet**, dan **Cetak / PDF**, penghapusan dependensi peta (`leaflet`, `react-leaflet`, `@types/leaflet`), serta pembersihan akhir istilah lama.
+Selain seluruh fitur Tahap 1–3 sebelumnya (beranda, parser `.xlsx`, Pengaturan bobot/AHP, 5 tab Hasil, ekspor CSV/Excel 8 sheet/PDF, tema terang/gelap), mesin **Fuzzy Mamdani** diperbarui ke model 3-level editable dengan penyimpanan lokal terpisah, **Rule Studio**, **Playground**, pembaruan tab **Fuzzy**, dan ekspor model Mamdani lengkap.
 
 ---
 
-## Ringkasan Seluruh Perubahan Tahap 3
+## Ringkasan File Baru & Diubah
 
 ### File Baru
-- `src/features/pengaturan/bobot.ts` – logika slider bobot 4 kriteria (total 100%, minimum 5% per kriteria), konversi persen ↔ desimal
-- `src/features/pengaturan/bobot.test.ts` – uji invarian slider bobot (total 100%, min 5%) dan konversi bobot
-- `src/features/pengaturan/KurvaFuzzyKecil.tsx` – grafik SVG kecil kurva keanggotaan fuzzy (`BAIK` dan `BURUK`) untuk `C1`–`C4`
-- `src/features/hasil/logika.ts` – deteksi perbedaan urutan metode, perbandingan peringkat konsensus, dan uji sensitivitas bobot (`±10%`)
-- `src/features/hasil/logika.test.ts` – uji deteksi perbedaan urutan metode dan sensitivitas bobot
-- `src/features/hasil/RingkasanTab.tsx` – peringkat konsensus, status `Diterima` / `Tidak Lolos`, kartu 3 teratas, dan catatan perbedaan urutan antar metode
-- `src/features/hasil/PerbandinganTab.tsx` – tabel nilai & peringkat keenam metode + grafik batang klasik (`0–1`) dan fuzzy (`0–100`)
-- `src/features/hasil/RincianMetodeTab.tsx` – tabel langkah antara dari engine untuk `SAW`, `WP`, `AHP`, dan `TOPSIS`
-- `src/features/hasil/FuzzyTab.tsx` – derajat keanggotaan, 16 aturan fuzzy (`α`, `zr`, `α × zr`), skor Sugeno, serta grafik agregasi & garis centroid Mamdani per kandidat
-- `src/features/hasil/AnalisisTab.tsx` – slider sensitivitas bobot (what-if) interaktif + ringkasan uji geser `±10%`
-- `src/features/hasil/ekspor.ts` – penyusunan data ekspor CSV (dengan proteksi rumus) dan 8 sheet Excel (`Data`, `Bobot`, `SAW`, `WP`, `AHP`, `TOPSIS`, `Fuzzy`, `Rekap`)
-- `src/features/hasil/eksporFile.ts` – unduhan CSV & `.xlsx` via `write-excel-file/browser`
-- `src/features/hasil/ekspor.test.ts` – uji alur penuh unggah `SPK_FINAL.xlsx` → `jalankanSpk` → ekspor CSV & verifikasi 8 sheet Excel
-- `src/features/hasil/TombolEkspor.tsx` – tombol ekspor CSV, Excel, dan Cetak / simpan PDF
-- `src/features/hasil/CetakHasil.tsx` – tata letak cetak/PDF (`.cetak-saja`)
+- `docs/ATURAN_PERUBAHAN.md` – batasan ruang lingkup perubahan Mamdani
+- `src/engine/mamdaniModel.ts` – tipe model Mamdani, kurva `left`/`right`/`tri`/`trap` (termasuk perbaikan bahu-kiri `a === b` di `x = 0`), validasi parameter/model, dan 81 rule bawaan (`R1..R81`)
+- `src/engine/mamdaniModel.test.ts` – uji kurva & titik batas (termasuk `x = 0`), 81 rule unik, validasi parameter, kondisi netral 50, operator `OR`, dan verifikasi centroid manual
+- `src/features/pengaturan/ModelMamdaniCard.tsx` – kartu baru `"Model Fuzzy Mamdani"` pada Pengaturan dengan 3 sub-tab (`Himpunan`, `Rule Studio`, `Playground`)
+- `src/features/pengaturan/KurvaMamdaniKecil.tsx` – grafik SVG 3 himpunan per kriteria (`C1`–`C4`) dan 4 himpunan output
+- `src/features/pengaturan/ruleStudio.ts` – logika validasi rule, deteksi duplikat operator+kondisi, cakupan `3×3×3×3`, duplikat/hapus/pulihkan, dan pratinjau aktivasi kandidat
+- `src/features/pengaturan/RuleStudioTab.tsx` – antarmuka daftar 81 rule dengan pencarian, filter output, paginasi, dialog Tambah/Edit/Hapus, Duplikat, Aktif/Nonaktif, dan peringatan cakupan
+- `src/features/pengaturan/ruleStudio.test.ts` – uji validasi rule, deteksi duplikat, hitung cakupan, tambah/edit/duplikat/hapus/pulihkan, dan pratinjau aktivasi
+- `src/features/pengaturan/PlaygroundTab.tsx` – simulasi interaktif 4 slider masukan, 12 nilai `μ`, daftar rule aktif, grafik agregasi + centroid, dan heatmap aktivasi seluruh rule tanpa memerlukan data kandidat
+- `src/features/hasil/GrafikAgregasiMamdani.tsx` – grafik agregasi SVG berbasis himpunan output model aktif + area agregat + garis centroid
 
 ### File Diubah
-- `package.json` & `package-lock.json` – menghapus `leaflet`, `react-leaflet`, dan `@types/leaflet`
-- `src/data/hasil.tsx` – menyimpan `PengaturanSpk`, `bobotAktif`, dan `HasilSpk`
-- `src/lib/strings.ts` – melengkapi seluruh teks UI Pengaturan, 5 tab Hasil, dan Ekspor
-- `src/features/pengaturan/Pengaturan.tsx` – halaman Pengaturan lengkap (kuota lolos, pilihan bobot tetap/kustom vs AHP, slider min 5%, editor matriks Saaty AHP + uji CR & peringatan `CR > 0,10`, tabel konversi 1–5, dan kurva fuzzy kecil)
-- `src/features/hasil/HalamanHasil.tsx` – kerangka 5 tab Hasil, tombol ubah pengaturan, ekspor, dan cetak
-- `src/main.tsx`, `README.md`, `SPEC.md`, `HANDOFF.md` – pembersihan rute dan dokumentasi akhir
+- `src/engine/fuzzy.ts` & `src/engine/index.ts` – menambahkan `inferensiMamdaniNilai` dan memperbarui `hitungMamdani` memakai model 3-level (`Sugeno` dan `fuzzifikasiKandidat` tidak diubah)
+- `src/engine/types.ts` & `src/engine/konsensus.ts` – meneruskan opsi opsional `modelMamdani` ke `hitungMamdani` tanpa mengubah logika konsensus
+- `src/engine/fuzzy.test.ts` – memperbarui angka acuan Mamdani `A1..A5` ke nilai model baru
+- `src/data/simpanLokal.ts` & `src/data/simpanLokal.test.ts` – menyimpan `ModelMamdani` di kunci baru IndexedDB beserta nomor versi dan fallback otomatis ke model bawaan bila rusak/versi tidak cocok, plus unit test simpan/muat/pulihkan
+- `src/data/store.tsx` & `src/data/hasil.tsx` – memuat/menyimpan `modelMamdani` dan meneruskannya ke `PengaturanSpk`
+- `src/features/pengaturan/Pengaturan.tsx` – menambahkan satu kartu `ModelMamdaniCard` di bagian paling bawah dan meneruskan `modelMamdani` ke `jalankanSpk`
+- `src/features/hasil/HalamanHasil.tsx`, `src/features/hasil/AnalisisTab.tsx`, `src/features/hasil/logika.ts` – meneruskan `modelMamdani` tersimpan ke seluruh pemanggilan `jalankanSpk`
+- `src/features/hasil/FuzzyTab.tsx` – memperbarui bagian Mamdani (grafik output model, `Label keluaran`, `Confidence`, peringatan netral, dan kartu `"Rule aktif Mamdani"`); bagian Sugeno & tabel 16 aturan tidak diubah
+- `src/features/hasil/ekspor.ts`, `src/features/hasil/CetakHasil.tsx`, `src/features/hasil/ekspor.test.ts` – menambahkan ringkasan himpunan & parameter, daftar rule aktif, dan rincian per kandidat Mamdani di bawah isi lama sheet `"Fuzzy"`, di CSV, dan di tata letak Cetak/PDF tanpa mengubah nama atau urutan 8 sheet Excel
+- `src/lib/strings.ts` – menambahkan kunci teks UI baru untuk Pengaturan Model Mamdani, Rule Studio, Playground, dan tab Fuzzy
+- `docs/METODE.md` & `HANDOFF.md` – dokumentasi rumus lengkap dan catatan serah terima
+
+---
+
+## Penyimpanan Lokal Baru (`ModelMamdani`)
+
+- **IndexedDB**: `NAMA_DB = 'spk-asisten-lab'`, `NAMA_STORE = 'data'`
+- **Kunci baru**: `KUNCI_MODEL_MAMDANI = 'model-mamdani'` (`VERSI_MODEL_MAMDANI = 1`)
+- **Kunci lama tidak diubah**: `KUNCI_REKAMAN = 'terakhir'` (`VERSI_REKAMAN = 2`) untuk data kandidat terurai tetap terpisah dan aman.
+- Data tidak valid / versi berbeda otomatis fallback ke `MODEL_MAMDANI_DEFAULT`.
+
+---
+
+## Angka Acuan Baru (`A1..A5` – `SPK_FINAL.xlsx` / Data Contoh)
+
+- **Metode klasik & Fuzzy Sugeno**: tetap sama seperti baseline (`Sugeno`: `87.84, 74.56, 77.06, 68.53, 60.32`).
+- **Fuzzy Mamdani (model bawaan 3-level, 81 aturan)**:
+  - `A1` Rizky Pratama: **`89.74`** (`Sangat Layak`, peringkat `#1`) *(sebelumnya `67.09`)*
+  - `A2` Dewi Lestari: **`81.52`** (`Layak`, peringkat `#2`) *(sebelumnya `63.01`)*
+  - `A3` Bayu Nugroho: **`73.88`** (`Layak`, peringkat `#3`) *(sebelumnya `58.23`)*
+  - `A4` Anisa Putri: **`71.64`** (`Layak`, peringkat `#4`) *(sebelumnya `55.75`)*
+  - `A5` Fajar Ramadhan: **`55.01`** (`Dipertimbangkan`, peringkat `#5`) *(sebelumnya `54.03`)*
+- **Peringkat Konsensus**: tetap **`A1, A2, A4, A3, A5`** (hanya `A1` berstatus **Diterima** untuk `kuota_lolos = 1`), karena urutan peringkat Mamdani tetap `A1..A5`.
 
 ---
 
 ## Status Verifikasi
 
-- **`npm test` (Vitest)**: **Lulus** (13 file test, 68 test hijau).
-  - Termasuk verifikasi alur penuh `SPK_FINAL.xlsx` (`ekspor.test.ts` & `konsensus.test.ts`):
-    - `A1` **Rizky Pratama** peringkat `#1` dan berstatus **`Diterima`** (kuota = 1); `A2`–`A5` berstatus **`Tidak Lolos`**.
-    - Angka klasik cocok dengan `SPK_FINAL.xlsx` (`SAW`, `WP`, `AHP`, `TOPSIS`).
-    - Angka fuzzy cocok dengan tabel uji Tahap 2 (`Sugeno`: `87.84, 74.56, 77.06, 68.53, 60.32`; `Mamdani`: `67.09, 63.01, 58.23, 55.75, 54.03`).
-    - Ekspor `.xlsx` menghasilkan 8 sheet sesuai urutan: `Data`, `Bobot`, `SAW`, `WP`, `AHP`, `TOPSIS`, `Fuzzy`, `Rekap`.
-- **`npm run kontras`**: **Lulus** (48/48 pasangan warna lolos WCAG AA; blok gelap manual & otomatis identik).
-- **`npm run build` (`tsc --noEmit && vite build`)**: **Lulus** (0 error TypeScript, bundel produksi `dist/` terbangun bersih).
-- **Pembersihan istilah lama**: Tidak ada sisa `maps`, `tempat`, `kedai`, `harga`, `lat`, `lng`, `tsukamoto`, `ridgepoint`, atau `bisa_di_tempat` pada kode sumber maupun dokumentasi di `src/`, `public/`, `scripts/`, `README.md`, `index.html`, dan `.github/`. (`src/engine/topsis.ts` masih memakai nama properti internal `jarak` untuk jarak Euclidean sesuai API Tahap 2 agar rumus engine tidak disentuh).
+- Pada mesin eksekusi ini, `node`, `npm`, dan `node_modules` tidak terpasang sehingga script `npm test`, `npm run kontras`, dan `npm run build` **belum dijalankan secara lokal**.
+- Jalankan perintah berikut pada lingkungan dengan Node.js 22+ untuk verifikasi penuh:
 
----
-
-## Langkah Uji Manual di Peramban Lokal
-
-1. Jalankan `npm install && npm run dev`, lalu buka URL lokal Vite.
-2. Di **Beranda**, unggah `SPK_FINAL.xlsx` (atau klik **Pakai data contoh**). Pastikan terbaca **5 kandidat valid** dan **kuota lolos = 1**.
-3. Klik **Lanjut ke Pengaturan**:
-   - Uji geser slider bobot (pastikan total tetap `100%` dan tiap kriteria minimal `5%`).
-   - Uji ubah sel matriks AHP hingga `CR > 0,10` dan pastikan muncul peringatan konsistensi; klik **Reset matriks bawaan** (`CR = 0,0045`).
-   - Klik **Hitung & Lihat Hasil**.
-4. Di **Hasil**:
-   - Tab **Ringkasan**: pastikan `A1 Rizky Pratama` peringkat 1 (`Diterima`) dan catatan perbedaan urutan muncul karena Sugeno menempatkan `A3` di peringkat 2.
-   - Tab **Perbandingan**, **Rincian Metode**, **Fuzzy** (cek kurva agregasi & garis centroid Mamdani), dan **Analisis** (geser slider what-if).
-   - Klik **Unduh CSV**, **Unduh Excel (.xlsx)** (verifikasi 8 sheet), dan **Cetak / simpan PDF**, serta uji tombol siklus mode terang/gelap.
+```bash
+npm install
+npm test
+npm run kontras
+npm run build
+```

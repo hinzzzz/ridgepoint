@@ -26,6 +26,7 @@ import {
   ubahBobotPersen,
 } from './bobot'
 import { KurvaFuzzyKecil } from './KurvaFuzzyKecil'
+import { ModelMamdaniCard } from './ModelMamdaniCard'
 
 const T = S.pengaturan
 
@@ -92,7 +93,7 @@ function BatangBobot({ bobot }: { bobot: BobotKriteria }) {
 }
 
 export function Pengaturan() {
-  const { status, kandidat, kuotaLolos, ubahKuota } = useData()
+  const { status, kandidat, kuotaLolos, ubahKuota, modelMamdani } = useData()
   const { tersimpan, simpan } = useHasil()
   const nav = useNavigate()
 
@@ -144,11 +145,13 @@ export function Pengaturan() {
       bobotPersen: { ...bobotPersen },
       matriksAhp: matriksAhp.map((r) => [...r]),
       kuotaLolos,
+      modelMamdani,
     }
     const hasil = jalankanSpk(kandidat, {
       bobot: bobotAktif,
       matriksAhp: pengaturan.matriksAhp,
       kuotaLolos,
+      modelMamdani,
     })
     simpan({
       pengaturan,
@@ -353,6 +356,8 @@ export function Pengaturan() {
         </div>
         <KurvaFuzzyKecil />
       </Card>
+
+      <ModelMamdaniCard />
 
       <div className="flex flex-wrap items-center justify-end gap-3">
         <Link to="/" className="inline-flex h-11 items-center rounded-md border border-line bg-surface px-5 text-sm font-semibold hover:border-accent">

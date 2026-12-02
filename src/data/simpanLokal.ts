@@ -1,6 +1,12 @@
 // Penyimpanan opsional data kandidat TERURAI (bukan berkas aslinya) di IndexedDB peramban, agar refresh tidak meminta unggah ulang.
 // Tidak pernah dikirim ke server. Pemulihan selalu atas persetujuan pengguna (tombol Pulihkan), dan ada tombol Hapus.
 // Semua fungsi IndexedDB tidak melempar galat: gagal = null/false (mode privat, kuota, peramban lama).
+import {
+  buatModelMamdaniDefault,
+  salinModelMamdani,
+  validasiModelMamdani,
+  type ModelMamdani,
+} from '@/engine/mamdaniModel'
 import { KUOTA_DEFAULT } from '@/lib/kriteria'
 import type { Kandidat } from './types'
 
@@ -8,6 +14,8 @@ export const NAMA_DB = 'spk-asisten-lab'
 export const NAMA_STORE = 'data'
 export const KUNCI_REKAMAN = 'terakhir'
 export const VERSI_REKAMAN = 2
+export const KUNCI_MODEL_MAMDANI = 'model-mamdani'
+export const VERSI_MODEL_MAMDANI = 1
 const MAKS_KANDIDAT = 100_000
 
 export interface RekamanData {
@@ -115,4 +123,48 @@ export async function bacaRekaman(): Promise<RekamanData | null> {
 /** Menghapus rekaman; juga membuang rekaman rusak/versi lain. */
 export async function hapusRekaman(): Promise<boolean> {
   return (await transaksi('readwrite', (s) => s.delete(KUNCI_REKAMAN))).ok
+}
+
+export interface RekamanModelMamdani {
+  versi: number
+  model: ModelMamdani
+  disimpanPada: number
+}
+
+/** Memeriksa rekaman ModelMamdani tersimpan; data rusak/versi salah -> null. */
+export function periksaModelMamdani(mentah: unknown): RekamanModelMamdani | null {
+  if (!adalahObjek(mentah) || mentah.versi !== VERSI_MODEL_MAMDANI || !adalahAngka(mentah.disimpanPada)) {
+    return null
+  }
+  const kandidatModel = mentah.model as ModelMamdani | undefined
+  if (!validasiModelMamdani(kandidatModel).valid || !kandidatModel) return null
+  return {
+    versi: VERSI_MODEL_MAMDANI,
+    model: salinModelMamdani(kandidatModel),
+    disimpanPada: mentah.disimpanPada,
+  }
+}
+
+/** Mengembalikan model tersimpan bila valid, atau otomatis memakai model bawaan bila rusak/kosong. */
+export function muatModelMamdaniDenganFallback(mentah: unknown): ModelMamdani {
+  return periksaModelMamdani(mentah)?.model ?? buatModelMamdaniDefault()
+}
+
+export async function simpanModelMamdani(model: ModelMamdani): Promise<boolean> {
+  if (!validasiModelMamdani(model).valid) return false
+  const rek: RekamanModelMamdani = {
+    versi: VERSI_MODEL_MAMDANI,
+    model: salinModelMamdani(model),
+    disimpanPada: Date.now(),
+  }
+  return (await transaksi('readwrite', (s) => s.put(rek, KUNCI_MODEL_MAMDANI))).ok
+}
+
+export async function bacaModelMamdani(): Promise<ModelMamdani> {
+  const r = await transaksi<unknown>('readonly', (s) => s.get(KUNCI_MODEL_MAMDANI))
+  return r.ok ? muatModelMamdaniDenganFallback(r.nilai) : buatModelMamdaniDefault()
+}
+
+export async function hapusModelMamdani(): Promise<boolean> {
+  return (await transaksi('readwrite', (s) => s.delete(KUNCI_MODEL_MAMDANI))).ok
 }

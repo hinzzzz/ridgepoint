@@ -1,5 +1,6 @@
 import type { Kandidat } from '@/data/types'
 import type { KodeKriteria, SkorKriteria } from '@/lib/kriteria'
+import type { ModelMamdani } from './mamdaniModel'
 
 export type BobotKriteria = Record<KodeKriteria, number>
 export type NilaiKriteria = Record<KodeKriteria, number>
@@ -30,4 +31,6 @@ export interface OpsiSpk {
   matriksAhp?: MatriksAhp
   /** Jumlah kuota penerima (opsional, bawaan KUOTA_DEFAULT = 1). */
   kuotaLolos?: number
+  /** Model Fuzzy Mamdani kustom (opsional; bila kosong atau tidak valid, memakai MODEL_MAMDANI_DEFAULT). */
+  modelMamdani?: ModelMamdani
 }

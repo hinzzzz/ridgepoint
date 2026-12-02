@@ -21,21 +21,21 @@ type IdTab = 'ringkasan' | 'perbandingan' | 'rincian' | 'fuzzy' | 'analisis'
 const TABS: readonly IdTab[] = ['ringkasan', 'perbandingan', 'rincian', 'fuzzy', 'analisis']
 
 export function Hasil() {
-  const { status, kandidat, kuotaLolos, namaBerkas } = useData()
+  const { status, kandidat, kuotaLolos, namaBerkas, modelMamdani } = useData()
   const { tersimpan } = useHasil()
 
   const dataHasil = useMemo<HasilTersimpan | null>(() => {
     if (tersimpan) return tersimpan
     if (status !== 'siap' || kandidat.length === 0) return null
-    const pengaturan = buatPengaturanAwal(kuotaLolos)
-    const hasil = jalankanSpk(kandidat, { kuotaLolos })
+    const pengaturan = buatPengaturanAwal(kuotaLolos, modelMamdani)
+    const hasil = jalankanSpk(kandidat, { kuotaLolos, modelMamdani })
     return {
       pengaturan,
       bobotAktif: { ...BOBOT_TETAP },
       hasil,
       dibuatPada: Date.now(),
     }
-  }, [tersimpan, status, kandidat, kuotaLolos])
+  }, [tersimpan, status, kandidat, kuotaLolos, modelMamdani])
 
   if (status !== 'siap' || kandidat.length === 0 || !dataHasil) {
     return <Navigate to="/" replace state={{ pesan: T.tanpaData }} />

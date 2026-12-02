@@ -13,7 +13,6 @@
   /* Batas kontrol formulir (WCAG 1.4.11, >= 3:1). */
   --control-line: #6a7ea3;
   --r1: #dbe5f2; --r2: #c2d2e9; --r3: #8fa9d1; --r4: #5e83ba; --r5: #3a4e7a; --r6: #091d36;
-  --hero-title: #0f1e36; --hero-accent: #3b6ea5; --hero-dot: #4a77a8; --hero-dot-ring: #dce7f3;
   color-scheme: light;
 }
 /* MODE GELAP. Blok ini ditulis dua kali (manual + otomatis) karena CSS tidak bisa berbagi isi antar selector;
@@ -26,7 +25,6 @@
   --control-line: #6f86ad;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(94 131 186 / 0.16);
   --r1: #16335a; --r2: #1c3f6b; --r3: #17365f; --r4: #0f2847; --r5: #0b2038; --r6: #06142a;
-  --hero-title: #f1f1f0; --hero-accent: #8fb0e0; --hero-dot: #7fa3d6; --hero-dot-ring: #16335a;
   color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -38,7 +36,6 @@
     --control-line: #6f86ad;
     --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(94 131 186 / 0.16);
     --r1: #16335a; --r2: #1c3f6b; --r3: #17365f; --r4: #0f2847; --r5: #0b2038; --r6: #06142a;
-    --hero-title: #f1f1f0; --hero-accent: #8fb0e0; --hero-dot: #7fa3d6; --hero-dot-ring: #16335a;
     color-scheme: dark;
   }
 }

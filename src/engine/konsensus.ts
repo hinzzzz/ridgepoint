@@ -115,7 +115,7 @@ export function jalankanSpk(kandidat: readonly Kandidat[], opsi: OpsiSpk = {}): 
   const ahp = hitungAhp(kandidat, opsi.matriksAhp)
   const topsis = hitungTopsis(kandidat, opsi.bobot)
   const sugeno = hitungSugeno(kandidat, opsi.bobot)
-  const mamdani = hitungMamdani(kandidat, opsi.bobot)
+  const mamdani = hitungMamdani(kandidat, opsi.bobot, opsi.modelMamdani)
 
   const konsensus = hitungKonsensus(kandidat, { saw, wp, ahp, topsis, sugeno, mamdani }, kuotaLolos)
 

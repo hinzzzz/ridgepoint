@@ -1,11 +1,20 @@
 import type { HasilTersimpan } from '@/data/hasil'
-import { KODE_KRITERIA } from '@/engine'
+import { KODE_KRITERIA, MODEL_MAMDANI_DEFAULT } from '@/engine'
 import { APP_NAME } from '@/lib/config'
 import { KRITERIA } from '@/lib/kriteria'
+import { formatTeksRule } from '../pengaturan/ruleStudio'
+import {
+  formatDerajatMamdaniKriteria,
+  formatParamHimpunan,
+  formatRuleAktifKandidat,
+} from './ekspor'
 import { fmtAngka, fmtSkorFuzzy } from './logika'
 
 export function CetakHasil({ tersimpan }: { tersimpan: HasilTersimpan }) {
   const { pengaturan, bobotAktif, hasil, dibuatPada } = tersimpan
+  const modelMamdani = pengaturan.modelMamdani ?? MODEL_MAMDANI_DEFAULT
+  const mamMap = new Map(hasil.mamdani.rincian.map((r) => [r.kandidat.id, r]))
+  const ruleAktifModel = modelMamdani.rule.filter((r) => r.aktif)
   return (
     <section className="cetak-saja" aria-hidden>
       <h1>{APP_NAME} – Laporan Hasil Seleksi</h1>
@@ -91,6 +100,87 @@ export function CetakHasil({ tersimpan }: { tersimpan: HasilTersimpan }) {
               <td>{s.kandidat.bebanSks} ({s.skor.C4})</td>
             </tr>
           ))}
+        </tbody>
+      </table>
+
+      <h2>Model Fuzzy Mamdani – Himpunan & Parameter</h2>
+      <table>
+        <thead>
+          <tr><th>Variabel</th><th>Domain</th><th>Himpunan</th><th>Tipe</th><th>Parameter</th></tr>
+        </thead>
+        <tbody>
+          {modelMamdani.input.flatMap((kr) =>
+            kr.himpunan.map((h) => (
+              <tr key={`${kr.kode}-${h.id}`}>
+                <td>{kr.kode} {kr.nama ?? kr.kode}</td>
+                <td>{kr.min}–{kr.maks}</td>
+                <td>{h.label}</td>
+                <td>{h.tipe}</td>
+                <td>{formatParamHimpunan(h)}</td>
+              </tr>
+            )),
+          )}
+          {modelMamdani.output.himpunan.map((h) => (
+            <tr key={`out-${h.id}`}>
+              <td>Output {modelMamdani.output.nama ?? 'Kelayakan'}</td>
+              <td>{modelMamdani.output.min}–{modelMamdani.output.maks}</td>
+              <td>{h.label}</td>
+              <td>{h.tipe}</td>
+              <td>{formatParamHimpunan(h)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <h2>Model Fuzzy Mamdani – Daftar Rule Aktif ({ruleAktifModel.length} / {modelMamdani.rule.length})</h2>
+      <table>
+        <thead>
+          <tr><th>Kode</th><th>Operator</th><th>Kondisi</th><th>Output</th></tr>
+        </thead>
+        <tbody>
+          {ruleAktifModel.map((r) => {
+            const teks = formatTeksRule(r, modelMamdani)
+            return (
+              <tr key={r.id}>
+                <td>{r.kode}</td>
+                <td>{r.operator}</td>
+                <td>{teks.antecedent}</td>
+                <td>{teks.outputLabel}</td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+
+      <h2>Rincian Fuzzy Mamdani per Kandidat</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Kode</th>
+            <th>Nama</th>
+            <th>μ C1–C4</th>
+            <th>Rule Aktif (α &gt; 0)</th>
+            <th>Skor</th>
+            <th>Label &amp; Confidence</th>
+          </tr>
+        </thead>
+        <tbody>
+          {hasil.konsensus.map((b) => {
+            const m = mamMap.get(b.kandidat.id)!
+            const muRingkas = KODE_KRITERIA.map((k) => `${k}: ${formatDerajatMamdaniKriteria(m, k)}`).join(' | ')
+            return (
+              <tr key={b.kandidat.id}>
+                <td>{b.kandidat.kode}</td>
+                <td>{b.kandidat.nama}</td>
+                <td>{muRingkas}</td>
+                <td>{formatRuleAktifKandidat(m)}</td>
+                <td>{fmtSkorFuzzy(m.skor)}</td>
+                <td>
+                  {m.label ?? '–'} ({m.confidence !== undefined ? `${(m.confidence * 100).toFixed(1).replace('.', ',')}%` : '–'})
+                </td>
+              </tr>
+            )
+          })}
         </tbody>
       </table>
     </section>

@@ -47,6 +47,17 @@ describe('ekspor & alur unggah SPK_FINAL.xlsx', () => {
     expect(rekap.baris[0][1]).toBe('A1')
     expect(rekap.baris[0][16]).toBe('Diterima')
 
+    // Sheet Fuzzy memuat 5 baris ringkasan lama + himpunan, rule aktif, dan rincian per kandidat Mamdani
+    const fuzzy = paket.sheets.find((s) => s.nama === 'Fuzzy')!
+    expect(fuzzy.baris[0][0]).toBe('A1')
+    expect(fuzzy.baris[0][8]).toBe(89.74)
+    expect(fuzzy.baris[0][9]).toBe(1)
+    const teksFuzzy = fuzzy.baris.map((r) => r.join('|')).join('\n')
+    expect(teksFuzzy).toContain('Model Fuzzy Mamdani – Himpunan & Parameter')
+    expect(teksFuzzy).toContain('Model Fuzzy Mamdani – Daftar Rule Aktif')
+    expect(teksFuzzy).toContain('Rincian Mamdani per Kandidat')
+    expect(teksFuzzy).toContain('Sangat Layak')
+
     // Tulis dan baca ulang workbook 8 sheet
     const { default: tulis } = await import('write-excel-file/node')
     const { default: bacaSemua } = await import('read-excel-file/universal')
@@ -63,12 +74,14 @@ describe('ekspor & alur unggah SPK_FINAL.xlsx', () => {
       'Rekap',
     ])
 
-    // CSV: BOM, CRLF, dan memuat hasil
+    // CSV: BOM, CRLF, memuat hasil Rekap dan ringkasan model Mamdani
     const csv = keCsv(paket)
     expect(csv.charCodeAt(0)).toBe(0xfeff)
     expect(csv).toContain('Peringkat Konsensus,Kode,Nama Kandidat')
     expect(csv).toContain('1,A1,Rizky Pratama')
     expect(csv).toContain('Diterima')
+    expect(csv).toContain('# Ringkasan Model & Rincian Fuzzy Mamdani')
+    expect(csv).toContain('Sangat Layak')
   })
 
   it('netralkanRumus menetralkan awalan berbahaya dan namaBerkas memakai format baru', () => {
