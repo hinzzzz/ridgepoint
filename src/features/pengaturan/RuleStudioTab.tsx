@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react'
 import { AlertTriangle, ChevronLeft, ChevronRight, Copy, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { Badge, Button, Checkbox, Dialog, Input, Select } from '@/components/ui'
 import { useData } from '@/data/store'
-import type { KodeKriteria, KondisiRule, OperatorRule, RuleMamdani } from '@/engine'
+import type { KondisiRule, OperatorRule, RuleMamdani } from '@/engine'
+import type { KodeKriteria } from '@/lib/kriteria'
 import { S } from '@/lib/strings'
 import {
   duplikatRuleDiModel,

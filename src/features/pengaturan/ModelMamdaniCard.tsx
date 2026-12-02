@@ -6,10 +6,10 @@ import {
   salinModelMamdani,
   validasiParameterHimpunan,
   type HimpunanFuzzy,
-  type KodeKriteria,
   type ModelMamdani,
   type TipeKurvaFuzzy,
 } from '@/engine'
+import type { KodeKriteria } from '@/lib/kriteria'
 import { S } from '@/lib/strings'
 import { KurvaMamdaniKecil } from './KurvaMamdaniKecil'
 import { PlaygroundTab } from './PlaygroundTab'

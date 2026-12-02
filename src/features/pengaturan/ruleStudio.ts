@@ -4,12 +4,12 @@ import {
   buatRuleMamdaniDefault,
   hitungKeanggotaan,
   salinModelMamdani,
-  type KodeKriteria,
   type KondisiRule,
   type ModelMamdani,
   type OperatorRule,
   type RuleMamdani,
 } from '@/engine'
+import type { KodeKriteria } from '@/lib/kriteria'
 
 export interface DrafRule {
   operator: OperatorRule
